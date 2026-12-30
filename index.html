@@ -1,0 +1,1805 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Film- und Serien-Bibliothek</title>
+<meta name="description" content="Filme und Serien deiner Streaming-Dienste, mit eigener Bibliothek und Merkliste">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#101214">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+:root{
+  --grund:#0f1012; --flaeche:#191b1f; --flaeche2:#24272c; --linie:#2c3036; --text:#f3f4f5; --leise:#a3a8b0;
+  --akzent:#3fbf7f; --herz:#d23345; --gold:#e8b84f;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--grund);color:var(--text);font:15px/1.55 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+h1,h2,h3,.blatt b,.banner,.bilanz b{font-family:"Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.seite{max-width:1360px;margin:0 auto;padding:0 40px 64px}
+[hidden]{display:none!important}
+
+header{position:sticky;top:0;z-index:5;background:var(--grund);border-bottom:1px solid var(--linie)}
+header>div{max-width:1360px;margin:0 auto;padding:0 40px;min-height:68px;display:flex;align-items:center;gap:36px}
+h1{font-size:18px;font-weight:650;margin:0;white-space:nowrap}
+nav{display:flex;gap:24px;align-self:stretch}
+nav button{background:none;border:0;border-bottom:2px solid transparent;border-top:2px solid transparent;padding:0;min-height:44px;color:var(--leise);white-space:nowrap}
+nav button:hover{color:var(--text)}
+nav button[aria-current=page]{color:var(--text);font-weight:600;border-bottom-color:var(--akzent)}
+#zahl,#mzahl{font-variant-numeric:tabular-nums;color:var(--leise);font-weight:400;margin-left:4px}
+#suche{margin-left:auto;width:340px;min-width:0;min-height:42px;padding:0 14px 0 40px;border:1px solid var(--linie);border-radius:8px;
+  background:var(--flaeche) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' fill='none' stroke='%23a3a8b0' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='8' cy='8' r='5.5'/%3E%3Cpath d='M12.2 12.2L16 16'/%3E%3C/svg%3E") 13px center no-repeat}
+#suche::placeholder{color:var(--leise)}
+
+.filter{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:24px 0 28px}
+.dienste{display:flex;flex-wrap:wrap;gap:8px;margin-right:auto}
+.dienste button{background:var(--flaeche);border:0;border-radius:8px;padding:0 15px;min-height:40px;color:var(--leise)}
+.dienste button:hover{background:var(--flaeche2);color:var(--text)}
+.dienste button[aria-pressed=true]{background:var(--text);color:var(--grund);font-weight:600}
+.filter select{background:var(--flaeche);border:1px solid var(--linie);border-radius:8px;padding:0 10px;min-height:40px}
+.listenkopf{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;margin-bottom:20px}
+.treffer{margin:0;color:var(--leise)}
+.genres{margin-bottom:24px}
+.genres small{margin-left:6px;font-size:13px;font-weight:400;opacity:.75}
+.abc{display:flex;flex-wrap:wrap;gap:2px;margin:0 0 24px -8px}
+.abc button{background:none;border:0;border-radius:6px;min-width:34px;min-height:40px;padding:0;font-weight:600}
+.abc button:hover:enabled{background:var(--flaeche2)}
+.abc button:disabled{color:#565c65;font-weight:400;cursor:default}
+#raster .karte{scroll-margin-top:92px}
+
+.raster{display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:32px 18px}
+/* DVD-Hülle: erst nach vorne ziehen (--vor), dann eindrehen (--dreh). Der Haken läuft mit denselben Werten mit. */
+@property --vor{syntax:"<length>";inherits:true;initial-value:0px}
+@property --dreh{syntax:"<angle>";inherits:true;initial-value:0deg}
+.karte{position:relative;min-width:0;container-type:inline-size;--raum:perspective(900px) translateY(calc(var(--vor)*-.24)) translateZ(var(--vor)) rotateY(var(--dreh));
+  transition:--dreh .28s ease-out,--vor .3s ease-in-out .16s}
+.fall{position:relative;display:block;transform-style:preserve-3d;transform:var(--raum)}
+.kante{position:absolute;top:0;bottom:0;right:100%;width:34px;transform-origin:100% 50%;transform:rotateY(-90deg);backface-visibility:hidden;
+  writing-mode:vertical-rl;display:flex;align-items:center;justify-content:space-between;padding:12px 0 9px;overflow:hidden;white-space:nowrap;color:#fff;font-size:15px;font-weight:600;
+  border:solid #1c1d21;border-width:4px 3px;border-radius:2px;
+  background:linear-gradient(90deg,#0007,#ffffff2b 38%,#ffffff0d 60%,#0005),color-mix(in srgb,var(--f) 62%,#1c1e22)}
+.dvd{writing-mode:horizontal-tb;font-size:10px;font-weight:700;letter-spacing:.04em;line-height:1;color:#fff}
+.fall .cover{transition:box-shadow .3s}
+.karte:is(:hover,.raus) .cover::after,.ruecken:is(:hover,.raus) .cover::after{background-position:60% 0}
+@media(prefers-reduced-motion:no-preference){
+  .karte:is(.raus,:has(:focus-visible)){--vor:54px;--dreh:32deg;z-index:2;transition:--vor .26s ease-out,--dreh .42s cubic-bezier(.2,.7,.3,1) .16s}
+  .karte.raus .cover{box-shadow:inset 0 0 0 1px #ffffff1f,inset 0 1px 0 #ffffff4d,0 26px 40px #000000b0}
+}
+@media(prefers-reduced-motion:no-preference) and (hover:hover){
+  .karte:hover{--vor:54px;--dreh:32deg;z-index:3;transition:--vor .26s ease-out,--dreh .42s cubic-bezier(.2,.7,.3,1) .16s}
+  .karte:hover .cover{box-shadow:inset 0 0 0 1px #ffffff1f,inset 0 1px 0 #ffffff4d,0 26px 40px #000000b0}
+}
+.karte>.oeffnen{display:block;width:100%;padding:0;border:0;background:none;text-align:left}
+/* DVD-Box von vorne: schwarzer Kunststoff mit Falz links, eingelegtes Titelblatt, Folie mit Glanz (Maße 135 x 190 mm) */
+.cover{position:relative;display:block;aspect-ratio:135/190;border-radius:3px 9px 9px 3px;overflow:hidden;container-type:inline-size;isolation:isolate;
+  background:linear-gradient(90deg,#34363b 0,#17181b 1.2%,#222429 3%,#0c0d0f 3.8%,#1c1d21 5%,#1c1d21 96%,#2b2d32 100%);
+  box-shadow:inset 0 0 0 1px #ffffff1f,inset 0 1px 0 #ffffff4d}
+.blatt{position:absolute;inset:2% 2.8% 2% 5.4%;overflow:hidden;border-radius:2px 4px 4px 2px;isolation:isolate}
+.cover svg,.banner svg{position:absolute;inset:0;width:100%;height:100%;filter:blur(15px) saturate(1.1);transform:scale(1.3)}
+.blatt::after{content:"";position:absolute;inset:0;background:linear-gradient(#0000 25%,#0a0b0dd0 78%,#0a0b0df2);box-shadow:inset 0 0 0 1px #0006}
+/* Griffmulde an der Öffnungsseite */
+.cover::before{content:"";position:absolute;z-index:2;right:0;top:43%;width:1.7%;height:14%;border-radius:4px 0 0 4px;background:#070809;box-shadow:inset 1px 0 0 #ffffff30}
+.cover::after{content:"";position:absolute;z-index:3;inset:0;pointer-events:none;
+  background:linear-gradient(112deg,#ffffff4a 0,#ffffff1c 17%,#fff0 31%,#fff0 60%,#ffffff17 68%,#fff0 77%) 0 0/170% 100% no-repeat;transition:background-position .5s ease-out}
+.blatt b{position:absolute;z-index:1;left:7%;right:7%;bottom:6%;color:#fff;font-weight:650;line-height:1.12;letter-spacing:-.01em;overflow-wrap:break-word}
+.blatt em{display:block;margin-bottom:.5em;font-size:max(9px,5.4cqw);font-style:normal;font-weight:500;letter-spacing:.01em;line-height:1.3;color:#ffffffc9}
+@media(prefers-reduced-motion:reduce){.karte>.oeffnen:hover .cover::after{box-shadow:inset 0 0 0 2px #ffffffb0}}
+.karte strong{display:block;margin-top:11px;font-weight:600;line-height:1.35}
+.karte small{display:block;font-size:13px;color:var(--leise)}
+.haken{transform:var(--raum);transform-origin:calc(51px - 50cqw) calc(70.37cqw - 7px);position:absolute;top:7px;right:7px;width:44px;height:44px;padding:5px;border:0;background:none;color:#fff}
+.haken svg{display:block;width:34px;height:34px;padding:8px;border-radius:50%;background:#0f1012b8;box-shadow:inset 0 0 0 1px #ffffff59}
+.haken:hover svg{background:#0f1012}
+.haken[aria-pressed=true] svg{background:#fff;color:#0f1012}
+
+.reihe{margin-bottom:44px}
+.reihe>div:first-child{position:relative;z-index:1;display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.reihe h2{font-size:20px;font-weight:650;line-height:1.3;margin:0 10px 0 0}
+.mehr{margin-right:auto;background:none;border:0;padding:0 4px;min-height:44px;color:var(--leise)}
+.mehr:hover{color:var(--text);text-decoration:underline;text-underline-offset:4px}
+.pfeil{width:44px;height:44px;border:0;border-radius:8px;background:var(--flaeche);font-size:20px;line-height:1}
+.pfeil:hover:enabled{background:var(--flaeche2)}
+.pfeil:disabled{opacity:.35;cursor:default}
+.band{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;padding:32px 24px 8px;margin:-32px -24px -8px;scroll-padding-left:24px}
+.band::-webkit-scrollbar{display:none}
+.band .karte{flex:0 0 190px;scroll-snap-align:start}
+
+.bilanz{display:flex;flex-wrap:wrap;align-items:center;gap:20px 48px;padding:32px 0 8px}
+.bilanz b{display:block;font-size:34px;font-weight:650;line-height:1.1;font-variant-numeric:tabular-nums}
+.bilanz span{color:var(--leise)}
+.wahl{display:flex;margin-left:auto;padding:3px;border-radius:9px;background:var(--flaeche)}
+.wahl button{background:none;border:0;border-radius:7px;padding:0 16px;min-height:40px;color:var(--leise)}
+.wahl button[aria-pressed=true]{background:var(--flaeche2);color:var(--text);font-weight:600}
+.regal h2{font-size:20px;font-weight:650;margin:32px 0 14px}
+.brett{display:flex;flex-wrap:wrap;gap:20px 4px}
+/* Buchrücken als Hülle: vorne der Rücken, rechts daran das Cover. --x rückt sie am rechten Rand nach innen. */
+.ruecken{position:relative;width:var(--b);height:268px;padding:0;border:0;background:none;transition:--dreh .3s ease-out,--vor .3s ease-in-out .18s}
+.huelle{position:absolute;inset:0;pointer-events:none;transform-style:preserve-3d;
+  transform:perspective(900px) translateX(calc(var(--vor)/70px*var(--x,0px))) translateY(calc(var(--vor)*-.2)) translateZ(var(--vor)) rotateY(var(--dreh))}
+.huelle .cover{text-align:left;position:absolute;top:0;left:100%;width:190px;height:268px;aspect-ratio:auto;transform-origin:0 50%;transform:rotateY(90deg);backface-visibility:hidden}
+@media(prefers-reduced-motion:no-preference){
+  .ruecken:is(.raus,:focus-visible){--vor:70px;--dreh:-58deg;z-index:2;transition:--vor .26s ease-out,--dreh .46s cubic-bezier(.2,.7,.3,1) .18s}
+}
+@media(prefers-reduced-motion:no-preference) and (hover:hover){
+  .ruecken:hover{--vor:70px;--dreh:-58deg;z-index:3;transition:--vor .26s ease-out,--dreh .46s cubic-bezier(.2,.7,.3,1) .18s}
+}
+.huelle .r{display:flex;align-items:center;justify-content:space-between;gap:8px;writing-mode:vertical-rl;width:100%;height:100%;padding:12px 0 9px;border:solid #1c1d21;border-width:5px 4px;border-radius:3px;
+  background:linear-gradient(90deg,#0007,#ffffff26 30%,#ffffff0a 55%,#0005),color-mix(in srgb,var(--f) 34%,#101114);box-shadow:0 0 0 1px #ffffff24,inset 0 0 0 1px #0007;color:#fff;font-weight:600;line-height:1.15;text-align:left;overflow:hidden}
+@media(prefers-reduced-motion:reduce){.ruecken:hover .r{box-shadow:inset 0 0 0 2px #ffffffb0}}
+.ruecken i{margin-inline-start:auto;font-style:normal;font-size:12px;color:var(--gold);white-space:nowrap}
+.werkzeug{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding-top:24px}
+.werkzeug select{background:var(--flaeche);border:1px solid var(--linie);border-radius:8px;padding:0 10px;min-height:40px}
+.dienste small{margin-left:6px;font-size:13px;font-weight:400;opacity:.75}
+.karte .sterne{margin:2px 0 0 -5px}
+.karte .sterne button{min-width:30px;min-height:36px;padding:0;font-size:20px}
+.sterne:hover button{color:var(--gold)}
+.sterne button:hover~button{color:#59606a}
+.herz svg{fill:none}
+.herz[aria-pressed=true] svg{fill:currentColor}
+.haken.herz[aria-pressed=true] svg{background:#fff;color:var(--herz)}
+.ruecken i u{text-decoration:none;color:#ff6b78;margin-bottom:5px;display:inline-block}
+.bewertung{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.bewertung output{color:var(--leise);min-width:92px}
+.knopf.herz{display:flex;align-items:center;gap:9px}
+.knopf.herz svg{width:19px;height:19px}
+.knopf.herz[aria-pressed=true] svg{color:#ff6b78}
+.eigen .meinung{flex:1 0 100%;display:block}
+.meinung textarea{display:block;width:100%;margin-top:6px;padding:10px 12px;min-height:76px;resize:vertical;font:inherit;color:var(--text);background:var(--grund);border:1px solid var(--linie);border-radius:8px}
+.meinung textarea::placeholder{color:var(--leise)}
+.hinweis{color:var(--leise);margin:24px 0 0;max-width:70ch}
+.leer{padding:72px 0;max-width:52ch}
+.leer h2{font-size:26px;margin:0 0 6px}
+.leer p{color:var(--leise);margin:0 0 20px}
+.knopf{background:rgb(52 178 113/.55);color:#fff;border:0;box-shadow:inset 0 0 0 1px rgb(120 230 170/.45);border-radius:8px;padding:0 20px;min-height:44px;font-weight:600}
+.knopf:hover{background:rgb(52 178 113/.72)}
+.knopf.zweit{box-shadow:none;background:var(--flaeche2);color:var(--text)}
+.knopf.zweit:hover{background:#30343a}
+
+dialog{width:min(920px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:0;border:1px solid var(--linie);border-radius:22px;background:var(--flaeche);color:var(--text);overflow:auto}
+dialog::backdrop{background:#000000b8}
+.banner{position:relative;height:250px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;padding:0 36px 20px;isolation:isolate}
+.banner svg{z-index:-2;filter:blur(22px) saturate(1.1);transform:scale(1.25)}
+.banner::after{content:"";position:absolute;inset:0 -1px -1px;z-index:-1;background:linear-gradient(#191b1f33,#191b1fb8 60%,var(--flaeche) 97%)}
+.banner h2{font-size:36px;font-weight:650;letter-spacing:-.015em;line-height:1.1;margin:0 0 6px;text-wrap:balance}
+.banner p{margin:0;color:#d5d8dc}
+.detail{position:relative;margin-top:-2px;background:var(--flaeche);display:grid;grid-template-columns:1fr 280px;gap:40px;padding:12px 36px 32px}
+.detail h3{font-size:15px;font-weight:650;margin:0 0 4px}
+.detail h3:not(:first-child){margin-top:22px}
+.detail p{margin:0;max-width:60ch;color:#d5d8dc}
+dl{margin:0;display:grid;gap:14px;align-content:start}
+dt{color:var(--leise);font-size:13px} dd{margin:0}
+.ansehen{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin-top:4px}
+.ansehen svg{width:16px;height:16px;fill:currentColor}
+
+/* Hülle öffnet sich: Deckel klappt nach links auf, Disc hebt sich heraus und dreht an */
+#player{--w:min(300px,42vw,calc((100dvh - 250px)*.71));width:100vw;height:100dvh;max-width:none;max-height:none;border:0;border-radius:0;background:#08090bf5;overflow:hidden}
+#player[open]{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px}
+.buehne{perspective:1500px;perspective-origin:50% 40%}
+.box{position:relative;width:var(--w);aspect-ratio:135/190;transform-style:preserve-3d;animation:box 1.5s both}
+@keyframes box{0%{opacity:0;transform:translateY(60px) translateZ(-500px) rotateY(48deg)}38%{opacity:1;transform:translateZ(60px) rotateY(24deg)}52%{transform:translateZ(60px) rotateY(24deg)}100%{transform:translateX(50%) rotateX(8deg)}}
+.schale,.deckel,.deckel>*{position:absolute;inset:0}
+.schale,.innen{border-radius:3px 9px 9px 3px;background:linear-gradient(120deg,#2b2d32,#17181b 45%,#212328);box-shadow:inset 0 0 0 1px #ffffff26,inset 0 0 0 7px #131417,inset 0 0 0 8px #ffffff14}
+.schale{box-shadow:inset 0 0 0 1px #ffffff26,inset 0 0 0 7px #131417,inset 0 0 0 8px #ffffff14,0 40px 60px #000c}
+.schale::before{content:"";position:absolute;left:4.5%;right:4.5%;top:50%;aspect-ratio:1;translate:0 -50%;border-radius:50%;background:radial-gradient(circle,#34363c 0 5%,#0b0c0e 5.5% 9%,#26282d 9.5% 16%,#141518 17% 66%,#0d0e10 69%);box-shadow:inset 0 3px 8px #000,0 1px 0 #ffffff1c}
+.deckel{transform-origin:0 50%;transform-style:preserve-3d;animation:deckel 1s cubic-bezier(.5,.05,.25,1) .85s both}
+@keyframes deckel{from{transform:rotateY(0)}to{transform:rotateY(-172deg)}}
+.deckel>*{backface-visibility:hidden}
+.deckel .cover{position:absolute;aspect-ratio:auto}
+.innen{transform:rotateY(180deg);border-radius:9px 3px 3px 9px}
+.innen::before,.innen::after{content:"";position:absolute;left:0;width:13%;height:7%;border-radius:0 6px 6px 0;background:linear-gradient(#3a3c42,#1d1e22);box-shadow:0 2px 5px #0009}
+.innen::before{top:20%}.innen::after{bottom:20%}
+.disc{position:absolute;left:6%;right:6%;top:50%;aspect-ratio:1;margin-top:-44%;transform-style:preserve-3d;animation:heben 1.5s cubic-bezier(.4,0,.3,1) 1.75s both}
+@keyframes heben{from{transform:none}to{transform:translate3d(-6%,-3%,190px)}}
+.scheibe{position:absolute;inset:0;border-radius:50%;overflow:hidden;container-type:inline-size;background:#c9ccd2;-webkit-mask:radial-gradient(circle,#0000 6.4%,#000 6.9%);mask:radial-gradient(circle,#0000 6.4%,#000 6.9%);animation:drehen 1.7s cubic-bezier(.6,0,.9,.6) 1.75s both}
+@keyframes drehen{to{transform:rotate(1080deg)}}
+.scheibe svg{position:absolute;inset:1.6%;width:96.8%;height:96.8%;border-radius:50%;filter:saturate(1.1)}
+.scheibe::before{content:"";position:absolute;z-index:1;inset:0;border-radius:50%;background:radial-gradient(circle,#e8eaee 0 11%,#8f949c 11.4% 12%,#c6cad1cc 12.4% 17%,#0000 17.4%)}
+.scheibe b{position:absolute;z-index:1;left:14%;right:14%;top:68%;text-align:center;color:#fff;font-size:7.4cqw;font-weight:700;line-height:1.1;text-shadow:0 1px 5px #000c}
+.scheibe small{position:absolute;z-index:1;left:9%;top:47%;color:#fff;font-size:5cqw;font-weight:700;text-shadow:0 1px 4px #000c}
+.disc::after{content:"";position:absolute;inset:0;border-radius:50%;mix-blend-mode:screen;background:conic-gradient(from 20deg,#0000 0 8%,#ffffff70 12%,#9fd8ff40 15%,#0000 20% 48%,#ffd9f040 55%,#ffffff66 60%,#0000 67%);-webkit-mask:radial-gradient(circle,#0000 6.4%,#000 6.9%);mask:radial-gradient(circle,#0000 6.4%,#000 6.9%)}
+.ansage{position:relative;text-align:center;padding:0 20px}
+.ansage p{margin:0 0 4px;font-size:18px;font-weight:600}
+.ansage small{display:block;color:var(--leise);font-size:14px;min-height:22px}
+.ansage div{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:16px}
+.ansage a.knopf{display:inline-flex;align-items:center;text-decoration:none}
+.mehrinfo{padding:4px 36px 32px}
+/* Echte Bilder von TMDB */
+.echt>svg,.echt>b,.echt::after{display:none}
+.blatt>img,.leute img,.szene>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.banner>img{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;object-position:50% 25%}
+.banner.echt{height:340px}
+.banner.echt::after{display:block;background:linear-gradient(#191b1f00 25%,#191b1fb0 70%,var(--flaeche) 98%)}
+.scheibe>img{position:absolute;inset:1.6%;width:96.8%;height:96.8%;border-radius:50%;object-fit:cover}
+.scheibe.echt>b{display:block}
+.leute span{position:relative;overflow:hidden}
+.leute small{display:block;color:var(--leise);font-size:13px}
+#schau .szene>img{object-fit:contain}
+/* Trailer füllt den Kopf der Titelinfo; erst sichtbar, wenn er wirklich läuft */
+.trailer{position:absolute;inset:0;z-index:-1;overflow:hidden;opacity:0;pointer-events:none;transition:opacity .6s}
+.trailer iframe{position:absolute;left:50%;top:50%;translate:-50% -50%;width:max(100%,604px);aspect-ratio:16/9;border:0;pointer-events:none}
+.spielt .trailer{opacity:1;pointer-events:auto;z-index:0}
+.banner.spielt::after{display:none}
+.trailer:not(:fullscreen)::after{content:"";position:absolute;inset:0 -1px -1px;pointer-events:none;background:linear-gradient(#191b1f00 55%,#191b1fa0 80%,var(--flaeche) 99%)}
+.banner.spielt>h2,.banner.spielt>p{position:relative;z-index:2;pointer-events:none;max-width:60%;text-shadow:0 1px 8px #000}
+.trailer>div{position:absolute;z-index:3;right:36px;bottom:18px;display:flex;gap:8px}
+.trailer button,.trstart{background:#0f1012c9;border:0;border-radius:8px;padding:0 14px;min-height:40px;font-size:14px}
+.trailer button:hover,.trstart:hover{background:#0f1012}
+.trstart{position:absolute;right:36px;bottom:18px;display:inline-flex;align-items:center;color:var(--text);text-decoration:none}
+.spielt .trstart{display:none}
+.trailer:fullscreen iframe{width:100%;height:100%}
+.trailer:fullscreen{background:#000}
+#zahnrad{flex:none;width:44px;height:44px;margin-left:-20px;padding:11px;border:0;border-radius:8px;background:none;color:var(--leise)}
+#zahnrad:hover{background:var(--flaeche2);color:var(--text)}
+#zahnrad svg{display:block;width:22px;height:22px}
+#einstellungen{width:min(560px,calc(100vw - 24px));padding:26px 32px 14px}
+#einstellungen h2{margin:0 48px 10px 0;font-size:24px;line-height:1.2}
+.punkt{display:inline-grid;place-items:center;flex:none;width:26px;height:26px;border-radius:50%;background:var(--p);color:#fff;font-size:13px;font-weight:700;line-height:1}
+.punkt{overflow:hidden;box-shadow:0 0 0 2px var(--p)}
+.punkt img{width:100%;height:100%;object-fit:cover}
+.punkte{display:flex;gap:8px;padding:2px;margin-top:6px}
+#benutzer{flex:none;width:44px;height:44px;margin-left:-28px;padding:0;border:0;border-radius:50%;background:none}
+#benutzer .punkt{width:34px;height:34px;font-size:16px}#benutzer:hover .punkt{box-shadow:0 0 0 2px #ffffff80}
+.marke{top:49px;transform-origin:calc(51px - 50cqw) calc(70.37cqw - 49px)}
+@media(hover:hover){.marke[aria-pressed=false]{opacity:0}.karte:is(:hover,:focus-within) .marke{opacity:1}}
+.marke[aria-pressed=true] svg{fill:currentColor}
+.wer{padding-top:24px}
+.kurz{display:none}
+#zahnrad{position:relative}#zahnrad.fehler::after{content:"";position:absolute;top:8px;right:8px;width:9px;height:9px;border-radius:50%;background:#ff6b78}
+#geraete{width:min(560px,calc(100vw - 24px));padding:26px 32px 30px}
+#geraete h2{margin:0 48px 8px 0;font-size:24px;line-height:1.2}#geraete h3{margin:22px 0 4px;font-size:17px}
+#geraete p{margin:0 0 14px;color:var(--leise)}#geraete label{display:block;margin:14px 0 6px;font-weight:600}
+#geraete input{width:100%;min-height:46px;padding:0 14px;border:1px solid var(--linie);border-radius:8px;background:var(--grund);font-size:16px}
+#geraete .reihe2{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+#geraete .meldung{color:#ff9aa3}#geraete .meldung:empty{display:none}
+.werist{display:grid;gap:10px;margin:0 0 16px}.werist button{display:flex;align-items:center;gap:14px;min-height:60px;padding:0 16px;border:1px solid var(--linie);border-radius:12px;background:var(--flaeche2);font-weight:600;text-align:left}
+.werist .punkt{width:38px;height:38px;font-size:17px}
+#koppeln{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;margin-top:16px;padding:16px 20px;border:1px solid var(--linie);border-radius:12px;background:var(--flaeche2)}#koppeln[hidden]{display:none}
+#koppeln span{flex:1 1 220px}
+.einzeln{color:#d5d8dc!important}
+a.angebote{display:flex;align-items:center;justify-content:center;margin:0;text-decoration:none;text-align:center}
+.npunkt{display:inline-block;width:8px;height:8px;margin-left:6px;border-radius:50%;background:var(--gold);vertical-align:middle}.npunkt[hidden]{display:none}
+.wechselbox{margin-top:24px;padding:16px 20px;border:1px solid #e8b84f59;border-radius:12px;background:#e8b84f12}
+.wechselbox>div{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.wechselbox h2{margin:0;font-size:18px}.wechselbox h2 small{margin-left:8px;color:var(--leise);font-size:14px;font-weight:400}
+.wechselbox ul{list-style:none;margin:10px 0 0;padding:0;max-height:264px;overflow:auto}
+.wechselbox li{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 14px;padding:4px 0}
+.wechselbox li button{min-height:32px;padding:0;border:0;background:none;font-weight:600;text-align:left}.wechselbox li button:hover{text-decoration:underline}
+.wechselbox li span{color:#d5d8dc}
+.neudienst{color:var(--gold)!important}
+.pruefstand{margin:16px 0 0;color:var(--leise);font-size:13px}.pruefstand:empty{display:none}
+.kloeschen{display:inline-flex;align-items:center;gap:7px;min-height:40px;margin-top:4px;padding:0 12px 0 8px;margin-left:-8px;border:0;border-radius:8px;background:none;color:var(--leise);font-size:14px}
+.kloeschen[hidden]{display:none}.kloeschen svg{width:17px;height:17px;flex:none}
+.kloeschen:hover{background:#ff8b951f;color:#ff8b95}
+#kalle{margin:0 0 0 auto;padding:0 14px;min-height:44px;border:1px solid var(--linie)}
+#kalle.sicher{background:#a32c3a;border-color:#a32c3a;color:#fff;font-weight:600}
+#kmeldung{position:fixed;z-index:30;left:50%;bottom:24px;translate:-50% 0;display:flex;align-items:center;gap:18px;width:max-content;max-width:calc(100vw - 32px);padding:8px 10px 8px 20px;border:1px solid var(--linie);border-radius:12px;background:#2b3037;box-shadow:0 12px 36px #000a}
+#kmeldung:empty{display:none}#kmeldung span{min-width:0;overflow-wrap:anywhere}
+#kmeldung button{flex:none;min-height:40px;padding:0 12px;border:0;border-radius:8px;background:none;color:#6fdca3;font-weight:600}#kmeldung button:hover{background:#ffffff14}
+#kliste{padding-top:24px}
+.feststern{color:var(--gold);letter-spacing:2px;white-space:nowrap}.feststern i{font-style:normal;color:#59606a}
+.karte>.feststern{display:block;margin-top:6px;font-size:17px}
+.namen{flex:1 0 100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.namen span{flex:0 0 110px;color:var(--leise)}
+.namen button{min-height:40px;padding:0 16px;border:1px solid var(--linie);border-radius:20px;background:var(--flaeche2)}
+.namen button:hover{border-color:#ffffff70}
+.namen button[aria-pressed=true]{background:var(--p);border-color:transparent;color:#fff;font-weight:600}
+.andere{flex:1 0 100%;display:flex;gap:12px;margin:0;color:#d5d8dc}.andere>span:last-child{min-width:0;overflow-wrap:anywhere}
+#bdialog{width:min(520px,calc(100vw - 24px));padding:26px 32px 30px}
+#bdialog h2{margin:0 48px 8px 0;font-size:24px;line-height:1.2}#bdialog p{margin:0 0 8px;color:var(--leise)}
+#bdialog ul{list-style:none;margin:0;padding:0}
+#bdialog li{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid var(--linie)}
+#bdialog li label{flex:1;min-width:0}#bdialog li small{display:block;color:var(--leise);font-size:13px;padding-left:11px}
+#bdialog input{width:100%;min-width:0;min-height:42px;padding:0 10px;border:1px solid transparent;border-radius:8px;background:none}
+#bdialog li input{font-weight:600}#bdialog li input:is(:hover,:focus),#bneu{background:var(--grund)!important;border-color:var(--linie)!important}
+.wechsel{border:0;border-radius:50%;padding:4px;background:none}.wechsel .punkt{width:40px;height:40px;font-size:18px}.wechsel{padding:6px}.wechsel[aria-pressed=true]{box-shadow:0 0 0 2px #fff}
+#bdialog li{flex-wrap:wrap;gap:8px 14px}#bdialog li label{flex:1 1 130px}
+#icondialog{width:min(820px,calc(100vw - 24px));padding:26px 32px 30px}
+#icondialog h2{margin:0 48px 18px 0;font-size:24px;line-height:1.2}
+#icondialog h3{margin:0 0 12px;font-size:17px;font-weight:650}
+#icondialog p{color:var(--leise);margin:0 0 14px}
+.iform{display:flex;gap:32px;align-items:center;margin-bottom:22px}
+.ivor{flex:none;width:200px}
+#ileinwand{display:block;width:188px;height:188px;margin:6px;border-radius:50%;box-shadow:0 0 0 6px var(--p);cursor:grab;touch-action:none}
+#ileinwand:active{cursor:grabbing}
+.ivor label{display:flex;align-items:center;gap:10px;margin-top:16px;color:var(--leise);font-size:14px}.ivor label[hidden]{display:none}
+#izoom{flex:1;min-width:0;accent-color:#3fbf7f}
+.iwahl{flex:1;min-width:0}
+.ifarben{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+.ifarben button{width:36px;height:36px;border:0;border-radius:50%;background:var(--p)}
+.ifarben button[aria-pressed=true]{box-shadow:0 0 0 3px var(--flaeche),0 0 0 5px #fff}
+.iknopf{display:flex;flex-wrap:wrap;gap:10px}.iknopf label{display:inline-flex;align-items:center;cursor:pointer}
+#isuche{width:100%;min-height:46px;padding:0 14px;margin-bottom:20px;border:1px solid var(--linie);border-radius:8px;background:var(--grund)}
+.iraster{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:16px 12px}
+.iraster.i-szenen{grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:12px}
+.iraster button{position:relative;min-width:0;padding:0;border:0;background:none;text-align:left;font-size:13px;line-height:1.3}
+.iraster img{display:block;width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:10px;background:var(--flaeche2)}
+.iraster.i-szenen img{aspect-ratio:16/9}
+.iraster.i-leute{grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:22px 14px}
+.iraster.i-leute button{text-align:center;font-size:14px;font-weight:600;align-self:start}
+.iraster.i-leute img{width:104px;height:104px;aspect-ratio:1;margin:3px auto 0;border-radius:50%;object-position:50% 20%}
+.iraster.i-leute span{margin-top:10px;hyphens:auto}.iraster.i-leute small{margin-top:2px;font-size:13px;font-weight:400}
+.iraster button:hover img{box-shadow:0 0 0 2px #ffffffb0}.iraster button.an img{box-shadow:0 0 0 3px var(--akzent)}
+.iraster span{display:block;margin-top:6px;overflow-wrap:break-word}.iraster small{display:block;color:var(--leise)}
+.ikopf{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-bottom:14px}.ikopf h3{margin:0!important}
+#iauswahl .wahl{width:max-content;max-width:100%;margin:0 0 16px;background:var(--grund)}
+.weg{border:0;background:none;color:var(--leise);min-height:44px;font-size:14px}.weg:hover{color:var(--text);text-decoration:underline}.weg.sicher{color:#ff8b95;max-width:150px;text-align:right}
+#bform{margin-top:18px}#bform label{display:block;font-weight:600;margin-bottom:6px}#bform div{display:flex;gap:10px}
+.schalter{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:16px 0}
+.schalter+.schalter{border-top:1px solid var(--linie)}
+.schalter strong,.schalter small{display:block}.schalter strong{font-weight:600}.schalter small{color:var(--leise);font-size:14px;line-height:1.45}
+.schalter input{appearance:none;flex:none;width:52px;height:30px;margin:0;border-radius:15px;background:#4a5059;cursor:pointer;transition:background .2s}
+.schalter input::before{content:"";display:block;width:24px;height:24px;margin:3px;border-radius:50%;background:#fff;transition:translate .2s}
+.schalter input:checked{background:#2f9d68}.schalter input:checked::before{translate:22px}
+.einladung{display:flex;flex-wrap:wrap;align-items:center;gap:12px 28px;margin-top:24px;padding:18px 22px;border-radius:14px;background:var(--flaeche)}
+.einladung p{margin:0;flex:1 1 320px;color:var(--leise)}.einladung strong{display:block;color:var(--text)}
+#mehrladen{display:block;margin:36px auto 0}
+#mehrladen:disabled{opacity:.6;cursor:default}
+.zwischen{grid-column:1/-1;margin:16px 0 0;font-size:20px;font-weight:650}
+.stoerung{color:var(--gold);margin:0 0 20px}
+#verbinden{width:min(560px,calc(100vw - 24px))}
+#verbinden form{padding:28px 32px 30px}
+#verbinden h2{margin:0 48px 10px 0;font-size:24px;line-height:1.2}
+#verbinden p{margin:0 0 14px;color:#d5d8dc}#verbinden ol{margin:0 0 20px;padding-left:20px;display:grid;gap:8px}
+#verbinden a,footer a{color:#7fdcae}
+#verbinden label{display:block;font-weight:600;margin-bottom:6px}
+#verbinden input{width:100%;min-height:46px;padding:0 14px;background:var(--grund);border:1px solid var(--linie);border-radius:8px}
+#verbinden #vinfo{margin:8px 0 18px;font-size:14px;color:var(--leise)}#verbinden #vinfo.fehler{color:var(--gold)}
+#verbinden form>div{display:flex;flex-wrap:wrap;gap:12px}
+.auch{width:100%;margin-top:-4px}
+.quellen{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;margin-top:14px}
+.quellen svg{height:14px;width:auto;flex:none}
+.quellen button{background:none;border:0;padding:0;min-height:44px;color:var(--text);text-decoration:underline;text-underline-offset:3px}
+.mehrinfo h3{font-size:17px;font-weight:650;margin:26px 0 12px}
+.mehrinfo h3 small{font-weight:400;font-size:13px;color:var(--leise);margin-left:8px}
+.leute{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:18px 12px;margin:0;padding:0;list-style:none}
+.leute li{min-width:0;overflow-wrap:break-word;hyphens:auto;text-align:center;font-size:14px;line-height:1.3}
+.leute span{display:grid;place-items:center;width:92px;height:92px;margin:0 auto 8px;border-radius:50%;background:var(--flaeche2);color:var(--leise);font-size:26px;font-weight:600}
+.bilder{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;margin:0 -36px;padding:4px 36px 12px;scroll-padding-left:36px;scrollbar-width:thin;scrollbar-color:#59606a transparent}
+.szene{position:relative;display:block;aspect-ratio:16/9;overflow:hidden;border-radius:16px;border:0;padding:0;background:var(--flaeche2)}
+.bilder .szene{flex:0 0 236px;scroll-snap-align:start}
+.szene svg{position:absolute;inset:0;width:100%;height:100%;filter:blur(5px);transform:scale(1.12)}
+.szene:hover::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 2px #ffffffb0}
+.teile{margin:0;padding:0;list-style:none;border-top:1px solid var(--linie)}
+.teile li{border-bottom:1px solid var(--linie)}
+.teil{display:grid;grid-template-columns:112px 1fr auto;gap:4px 18px;align-items:center;width:100%;min-height:60px;padding:10px 0;border:0;background:none;text-align:left}
+button.teil:hover strong{text-decoration:underline;text-underline-offset:3px}
+.teil>span{color:var(--leise)}
+.teil strong{display:block;font-weight:600}
+.teil small{color:var(--leise);font-size:13px}
+.teil em{font-style:normal;text-align:right;max-width:290px}
+.teil em.anders{color:var(--gold)}
+.teil em.offen{color:var(--leise)}
+#schau{width:min(1200px,calc(100vw - 24px));background:#0a0b0d}
+#schau .szene{border-radius:0;width:100%;max-height:calc(100dvh - 110px)}
+#schau .szene svg{filter:blur(14px)}
+#schau .szene::after{display:none}
+#schau>div:last-of-type{display:flex;align-items:center;justify-content:center;gap:18px;padding:12px}
+#schau output{min-width:80px;text-align:center;color:var(--leise);font-variant-numeric:tabular-nums}
+.zu{position:absolute;top:16px;right:16px;z-index:2;width:44px;height:44px;border:0;border-radius:50%;background:#0f1012b8;font-size:22px;line-height:1}
+.zu:hover{background:#0f1012}
+.eigen{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;padding:20px 36px;border-block:1px solid var(--linie)}
+.eigen label{display:flex;align-items:center;gap:10px;color:var(--leise)}
+.eigen input[type=date]{background:var(--grund);color:var(--text);border:1px solid var(--linie);border-radius:8px;padding:0 12px;min-height:44px}
+.eigen .zweit{margin-left:auto}
+.sterne{display:flex}
+.sterne button{background:none;border:0;padding:4px;min-width:36px;min-height:44px;font-size:24px;line-height:1;color:#59606a}
+.sterne button.an{color:var(--gold)}
+footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--linie);color:var(--leise);font-size:13px}
+footer p{margin:0;max-width:85ch}
+
+@media(max-width:620px){.iform{flex-direction:column;gap:18px}.iwahl{width:100%}.ifarben{justify-content:center}}
+@media(max-width:960px){
+  .seite{padding:0 16px 48px}
+  header>div{padding:14px 16px 0;flex-wrap:wrap;gap:12px 24px}
+  #suche{order:1;margin:0;width:auto}header h1{width:100%}
+  nav{order:2;align-self:auto}
+  .filter{padding:16px 0 20px}
+  .dienste{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:2px 16px;width:calc(100% + 32px);flex:none}
+  .dienste::-webkit-scrollbar{display:none}
+  .dienste button{flex:none}
+  .filter select{flex:1 1 130px;min-width:0}
+  .abc{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px 20px;padding:2px 10px}
+  .abc::-webkit-scrollbar{display:none}
+  .abc button{flex:none;min-width:40px;min-height:44px}
+  #raster .karte{scroll-margin-top:172px}
+  .raster{grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:24px 14px}
+  .band{gap:14px;padding-inline:16px;margin-inline:-16px;scroll-padding-left:16px}.band .karte{flex-basis:146px}
+  .bilanz{gap:18px 34px;padding-top:24px}
+  .werkzeug .dienste{margin:0 -16px}.werkzeug select{flex:1 1 140px;min-width:0}
+  .wahl{margin-left:0;width:100%}.wahl button{flex:1;padding:0 6px}
+  .genres{margin-bottom:18px}
+  .banner{height:200px;padding:0 20px 14px}.banner h2{font-size:28px}
+  .banner.echt{height:240px}
+  .trailer iframe{width:max(100%,427px)}
+  .trailer>div,.trstart{right:auto;left:20px;bottom:auto;top:16px}.trailer button{padding:0 10px}
+  .banner.spielt>h2,.banner.spielt>p{max-width:none}
+  #suche{flex:1;width:auto}#zahnrad{order:1;margin-left:-14px}
+  #einstellungen{padding:22px 20px 10px}#bdialog{padding:22px 20px 24px}
+  #icondialog{padding:22px 20px 24px}#iauswahl .wahl{width:100%}
+  #benutzer{order:1;margin-left:-16px}nav{gap:16px;font-size:14px}
+  .wer{padding-top:18px;margin-bottom:0}.namen span{flex-basis:100%}
+  #verbinden form{padding:24px 20px}
+  .detail{grid-template-columns:minmax(0,1fr);gap:24px;padding:10px 20px 24px}
+  .mehrinfo{padding:0 20px 24px}
+  .bilder{margin:0 -20px;padding-inline:20px;scroll-padding-left:20px}
+  .leute{grid-template-columns:repeat(3,minmax(0,1fr))}.leute span{width:76px;height:76px;font-size:22px}
+  .teil{grid-template-columns:1fr}.teil em{text-align:left;max-width:none}
+  .eigen{padding:16px 20px}.eigen .zweit{margin-left:0}
+}
+/* Handy: Leiste unten, Titel als ganze Seite */
+@media(max-width:700px){
+.lang{display:none}.kurz{display:revert}
+body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+/* Kopf: Name, Einstellungen, Benutzer; Suche nur unter Entdecken */
+header>div{display:grid!important;grid-template-columns:1fr auto auto;gap:0 4px!important;padding:calc(6px + env(safe-area-inset-top)) 12px 10px 16px!important;align-items:center}
+header h1{width:auto!important;margin:0;font-size:22px!important}
+#zahnrad,#benutzer{order:0!important;margin:0!important}
+#suche{order:3!important;grid-column:1/-1;width:calc(100% - 4px)!important;margin:6px 0 0!important;min-height:46px!important;border-radius:23px!important;font-size:16px}
+body:not([data-wo=alle]) #suche{display:none}
+/* Leiste unten */
+nav{position:fixed!important;z-index:20;left:0;right:0;bottom:0;display:grid!important;grid-template-columns:repeat(3,1fr);gap:0!important;padding:6px 8px max(16px,calc(6px + env(safe-area-inset-bottom)));background:#17191d;border-top:1px solid var(--linie)}
+nav button{position:relative;display:grid!important;justify-items:center;gap:3px;min-height:56px!important;border:0!important;font-size:12px!important;font-weight:600!important}
+nav button svg.kurz{display:block;width:58px;height:30px;padding:3px 17px;border-radius:15px}
+nav button[aria-current=page] svg{background:rgb(52 178 113/.38);color:#c9f7dd}
+nav #zahl,nav #mzahl{position:absolute;top:2px;left:calc(50% + 12px);min-width:18px;padding:0 5px;margin:0!important;border-radius:9px;background:#3a4048;color:#fff;font-size:11px!important;line-height:18px;text-align:center}
+nav .npunkt{position:absolute;top:22px;left:calc(50% + 18px);margin:0}
+/* Titel als ganze Seite, Ansehen-Knopf immer unter dem Daumen */
+#dialog[open]{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;border:0;border-radius:0;padding-bottom:88px;animation:hoch .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes hoch{from{transform:translateY(60px);opacity:0}}
+@media(prefers-reduced-motion:reduce){#dialog[open]{animation:none}}
+#dialog .banner.echt{height:300px}
+#dialog .ansehen:not(.auch){position:fixed;z-index:6;left:16px;right:16px;bottom:max(20px,calc(8px + env(safe-area-inset-bottom)));width:auto;margin:0;min-height:54px;border-radius:27px;font-size:17px;background:#2a7d54;box-shadow:0 10px 30px #000c}
+#dialog:has(.ansehen)::after{content:"";position:fixed;z-index:5;left:0;right:0;bottom:0;height:110px;background:linear-gradient(transparent,var(--flaeche) 62%);pointer-events:none}
+.marke[aria-pressed=false]{opacity:1!important}
+#player{--w:min(170px,42vw)!important}
+#kmeldung{bottom:98px!important}
+.band .karte{flex-basis:138px!important}
+#dialog .zu{top:calc(16px + env(safe-area-inset-top))}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}#player *{animation-duration:1ms!important;animation-delay:0s!important}}
+</style>
+</head>
+<body>
+<header><div>
+  <h1><span class="lang">Film- und Serien-Bibliothek</span><span class="kurz" id="seitenname">Entdecken</span></h1>
+  <nav aria-label="Bereiche">
+    <button data-ansicht="alle" aria-current="page"><svg class="kurz" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h7v14H4zM14 5l4.500-1 3 14-4.500 1z"/></svg><span class="lang">Alle Titel</span><span class="kurz">Entdecken</span></button>
+    <button data-ansicht="meine"><svg class="kurz" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16v12H4zM7 4h10M10 11l5 2-5 2.500z"/></svg><span class="lang" id="regalname">Meine Bibliothek</span><span class="kurz">Bibliothek</span><span id="zahl">0</span><i class="npunkt" id="mpunkt" role="img" aria-label="Dienst gewechselt" title="Dienst gewechselt" hidden></i></button>
+    <button data-ansicht="merk"><svg class="kurz" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.500h12v17l-6-4.500-6 4.500z"/></svg><span>Merkliste</span><span id="mzahl">0</span><i class="npunkt" id="kpunkt" role="img" aria-label="Dienst gewechselt" title="Dienst gewechselt" hidden></i></button>
+  </nav>
+  <input id="suche" type="search" placeholder="Titel, Genre, Schauspieler, Regie" aria-label="Suchen">
+  <button id="zahnrad" aria-label="Einstellungen" title="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.700"/><circle cx="8" cy="17" r="2.700"/></svg></button>
+  <button id="benutzer"></button>
+</div></header>
+<div class="seite">
+  <main>
+    <section id="alle">
+      <div id="koppeln" hidden><span><strong>Habt ihr schon eine Bibliothek?</strong><br>Verbinde dieses Gerät, dann siehst du dieselben Listen.</span><button class="knopf" data-geraete="1">Verbinden</button></div>
+      <div class="einladung" id="einladung" hidden><p><strong>Echte Plakate, Darstellerfotos und alle Titel deiner Dienste</strong>Dafür verbindest du die App einmal mit der kostenlosen Filmdatenbank TMDB.</p><button class="knopf" data-verbinden="1">TMDB verbinden</button></div>
+      <div class="filter">
+        <div class="dienste" id="dienste" role="group" aria-label="Streaming-Dienst"></div>
+        <select id="art" aria-label="Filme oder Serien"><option value="">Filme und Serien</option><option>Film</option><option>Serie</option></select>
+        <select id="genre" aria-label="Genre"><option value="">Alle Genres</option></select>
+      </div>
+      <div class="listenkopf"><p class="treffer" id="treffer" aria-live="polite"></p>
+        <div class="wahl" role="group" aria-label="Ansicht"><button data-liste="dienst">Nach Dienst</button><button data-liste="genre">Nach Genre</button><button data-liste="az">A–Z</button></div></div>
+      <div class="dienste genres" id="genres" role="group" aria-label="Genre wählen" hidden></div>
+      <div class="abc" id="abc" role="group" aria-label="Zu Buchstabe springen" hidden></div>
+      <p class="stoerung" id="stoerung" role="status" hidden></p>
+      <div id="raster"></div>
+      <button class="knopf zweit" id="mehrladen" hidden>Mehr laden</button>
+    </section>
+    <section id="meine" class="regal" hidden>
+      <div class="dienste wer" id="mwer" role="group" aria-label="Wessen Titel" hidden></div>
+      <div id="mwechsel"></div>
+      <div class="bilanz"><div id="summen" class="bilanz" style="padding:0"></div>
+        <div class="wahl" role="group" aria-label="Darstellung"><button data-regal="ruecken">Buchrücken</button><button data-regal="cover">Cover</button></div></div>
+      <div class="werkzeug">
+        <div class="dienste" role="group" aria-label="Auswahl"><button data-nur="alle">Alle<small id="nalle"></small></button><button data-nur="herz">Meine Lieblinge<small id="nherz"></small></button></div>
+        <select id="mnote" aria-label="Nach Bewertung filtern"><option value="">Alle Bewertungen</option><option value="5">Nur 5 Sterne</option><option value="4">Ab 4 Sternen</option><option value="3">Ab 3 Sternen</option><option value="0">Noch nicht bewertet</option></select>
+        <select id="msort" aria-label="Sortieren"><option value="datum">Zuletzt gesehen</option><option value="note">Beste Bewertung</option><option value="az">A–Z</option></select>
+      </div>
+      <div id="mregal"></div>
+    </section>
+    <section id="merkliste" hidden>
+      <div class="dienste wer" id="kwer" role="group" aria-label="Wessen Merkliste" hidden></div>
+      <div id="kwechsel"></div>
+      <div class="werkzeug" id="kwerkzeug"><select id="kart" aria-label="Filme oder Serien"><option value="">Filme und Serien</option><option>Film</option><option>Serie</option></select>
+        <select id="kdienst" aria-label="Streaming-Dienst"><option value="">Alle Dienste</option></select>
+        <select id="ksort" aria-label="Sortieren"><option value="neu">Zuletzt gemerkt</option><option value="az">A–Z</option><option value="kurz">Kürzeste zuerst</option></select>
+        <button id="kalle" class="kloeschen" hidden></button></div>
+      <div id="kliste"></div>
+    </section>
+  </main>
+
+  <footer><p id="fusstext"></p><div class="quellen"><svg role="img" aria-label="TMDB" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 273.42 35.52"><defs><style>.cls-1{fill:url(#linear-gradient);}</style><linearGradient id="linear-gradient" y1="17.76" x2="273.42" y2="17.76" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#90cea1"/><stop offset="0.56" stop-color="#3cbec9"/><stop offset="1" stop-color="#00b3e5"/></linearGradient></defs><title>Asset 3</title><g id="Layer_2" data-name="Layer 2"><g id="Layer_1-2" data-name="Layer 1"><path class="cls-1" d="M191.85,35.37h63.9A17.67,17.67,0,0,0,273.42,17.7h0A17.67,17.67,0,0,0,255.75,0h-63.9A17.67,17.67,0,0,0,174.18,17.7h0A17.67,17.67,0,0,0,191.85,35.37ZM10.1,35.42h7.8V6.92H28V0H0v6.9H10.1Zm28.1,0H46V8.25h.1L55.05,35.4h6L70.3,8.25h.1V35.4h7.8V0H66.45l-8.2,23.1h-.1L50,0H38.2ZM89.14.12h11.7a33.56,33.56,0,0,1,8.08,1,18.52,18.52,0,0,1,6.67,3.08,15.09,15.09,0,0,1,4.53,5.52,18.5,18.5,0,0,1,1.67,8.25,16.91,16.91,0,0,1-1.62,7.58,16.3,16.3,0,0,1-4.38,5.5,19.24,19.24,0,0,1-6.35,3.37,24.53,24.53,0,0,1-7.55,1.15H89.14Zm7.8,28.2h4a21.66,21.66,0,0,0,5-.55A10.58,10.58,0,0,0,110,26a8.73,8.73,0,0,0,2.68-3.35,11.9,11.9,0,0,0,1-5.08,9.87,9.87,0,0,0-1-4.52,9.17,9.17,0,0,0-2.63-3.18A11.61,11.61,0,0,0,106.22,8a17.06,17.06,0,0,0-4.68-.63h-4.6ZM133.09.12h13.2a32.87,32.87,0,0,1,4.63.33,12.66,12.66,0,0,1,4.17,1.3,7.94,7.94,0,0,1,3,2.72,8.34,8.34,0,0,1,1.15,4.65,7.48,7.48,0,0,1-1.67,5,9.13,9.13,0,0,1-4.43,2.82V17a10.28,10.28,0,0,1,3.18,1,8.51,8.51,0,0,1,2.45,1.85,7.79,7.79,0,0,1,1.57,2.62,9.16,9.16,0,0,1,.55,3.2,8.52,8.52,0,0,1-1.2,4.68,9.32,9.32,0,0,1-3.1,3A13.38,13.38,0,0,1,152.32,35a22.5,22.5,0,0,1-4.73.5h-14.5Zm7.8,14.15h5.65a7.65,7.65,0,0,0,1.78-.2,4.78,4.78,0,0,0,1.57-.65,3.43,3.43,0,0,0,1.13-1.2,3.63,3.63,0,0,0,.42-1.8A3.3,3.3,0,0,0,151,8.6a3.42,3.42,0,0,0-1.23-1.13A6.07,6.07,0,0,0,148,6.9a9.9,9.9,0,0,0-1.85-.18h-5.3Zm0,14.65h7a8.27,8.27,0,0,0,1.83-.2,4.67,4.67,0,0,0,1.67-.7,3.93,3.93,0,0,0,1.23-1.3,3.8,3.8,0,0,0,.47-1.95,3.16,3.16,0,0,0-.62-2,4,4,0,0,0-1.58-1.18,8.23,8.23,0,0,0-2-.55,15.12,15.12,0,0,0-2.05-.15h-5.9Z"/></g></g></svg><p>This product uses the TMDB API but is not endorsed or certified by TMDB. Film- und Seriendaten: <a href="https://www.themoviedb.org" target="_blank" rel="noopener">TMDB</a>. Anbieterdaten: <a href="https://www.justwatch.com/de" target="_blank" rel="noopener">JustWatch</a>.</p><button id="quelle" data-verbinden="1"></button></div></footer>
+</div>
+<dialog id="dialog" aria-labelledby="dtitel"></dialog>
+<dialog id="schau" aria-label="Bild groß ansehen"></dialog>
+<dialog id="player" aria-labelledby="ansage"></dialog>
+<dialog id="verbinden" aria-labelledby="vtitel"></dialog>
+<dialog id="einstellungen" aria-labelledby="etitel"></dialog>
+<div id="kmeldung" role="status"></div>
+<dialog id="geraete" aria-labelledby="gtitel"></dialog>
+<dialog id="bdialog" aria-labelledby="btitel"></dialog>
+<dialog id="icondialog" aria-labelledby="ititel"></dialog>
+
+<script>
+// d = Dienst, k = Zusatzkanal/Marke, m = Minuten (Film) bzw. Minuten je Folge (Serie)
+// f = Coverfarben [Hintergrund, Schrift], s = Zeichnung im Raster 200 x 300
+const kreis=(x,y,r,c)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
+const weg=(d,c)=>`<path d="${d}" fill="${c}"/>`;
+const strich=(d,c,w=4)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const T=[
+{id:"dark",t:"Dark",a:"Serie",j:"2017–2020",d:"Netflix",g:["Mystery","Sci-Fi"],st:3,fo:26,m:53,r:"Baran bo Odar, Jantje Friese",
+ c:["Louis Hofmann","Lisa Vicari","Oliver Masucci","Maja Schöne","Karoline Eichhorn"],
+ h:"In der Kleinstadt Winden verschwinden Kinder. Die Suche nach ihnen führt vier Familien in eine Höhle unter dem Atomkraftwerk und zu einem Geheimnis, das sich über mehrere Generationen und Zeiten erstreckt.",
+ f:["#20262b","#f2d24b"],s:weg("M0 210Q100 -70 200 210V300H0Z","#0d1114")+weg("M60 210Q100 60 140 210Z","#f2d24b")+weg("M92 210V165Q100 150 108 165V210Z","#0d1114")},
+{id:"stranger",t:"Stranger Things",a:"Serie",j:"2016–2025",d:"Netflix",g:["Mystery","Horror"],st:5,fo:42,m:65,r:"Matt und Ross Duffer",
+ c:["Millie Bobby Brown","Finn Wolfhard","Winona Ryder","David Harbour","Gaten Matarazzo"],
+ h:"Hawkins in den 80er-Jahren: Ein Junge verschwindet spurlos. Seine Freunde suchen ihn und treffen auf ein Mädchen mit besonderen Kräften und auf eine dunkle Parallelwelt unter ihrer Stadt.",
+ f:["#3a0f1c","#ff8a70"],s:[30,65,100,135,170].map((x,i)=>strich(`M${x-17} ${70+(i%2)*8}Q${x} ${88+(i%2)*8} ${x+18} ${78-(i%2)*8}`,"#7c2a38",3)+kreis(x,96+(i%2)*10,9,["#ff5a4f","#ffd35c","#5cc8ff","#ff9a3c","#83e07a"][i])).join("")+weg("M0 190L30 150L55 190L85 140L115 190L145 150L170 190L200 160V300H0Z","#1d070e")},
+{id:"westen",t:"Im Westen nichts Neues",a:"Film",j:"2022",d:"Netflix",g:["Drama","Krieg"],m:148,r:"Edward Berger",
+ c:["Felix Kammerer","Albrecht Schuch","Aaron Hilmer","Daniel Brühl"],
+ h:"Der 17-jährige Paul meldet sich 1917 begeistert zum Kriegsdienst. In den Schützengräben der Westfront bleibt von seiner Vorstellung vom Heldentum schnell nichts übrig.",
+ f:["#8f9a93","#1d2522"],s:kreis(145,70,24,"#d8d9c8")+weg("M0 170L40 160L90 175L140 158L200 172V300H0Z","#66736c")+strich("M20 165V120M60 168V112M150 162V108","#2b3632",5)+strich("M10 135Q40 118 60 132T110 128T150 126T195 140","#2b3632",2)},
+{id:"glass",t:"Glass Onion",a:"Film",j:"2022",d:"Netflix",g:["Krimi","Komödie"],m:140,r:"Rian Johnson",
+ c:["Daniel Craig","Janelle Monáe","Edward Norton","Kate Hudson","Dave Bautista"],
+ h:"Ein Milliardär lädt seine Freunde zum Krimi-Spiel auf seine griechische Privatinsel ein. Als es einen echten Toten gibt, ermittelt Meisterdetektiv Benoit Blanc.",
+ f:["#1d7f9c","#fff3cf"],s:[70,53,36,19].map((r,i)=>weg(`M100 ${48+i*16}C${100+r*1.3} ${90+i*6} ${100+r} 195 100 195S${100-r*1.3} ${90+i*6} 100 ${48+i*16}Z`,["#bfe9ee","#86cfda","#4fb0c4","#fff3cf"][i])).join("")},
+{id:"gambit",t:"Das Damengambit",a:"Serie",j:"2020",d:"Netflix",g:["Drama"],st:1,fo:7,m:56,r:"Scott Frank",
+ c:["Anya Taylor-Joy","Bill Camp","Marielle Heller","Thomas Brodie-Sangster"],
+ h:"Das Waisenmädchen Beth lernt im Keller ihres Heims Schach und erweist sich als Ausnahmetalent. Auf dem Weg an die Weltspitze kämpft sie auch gegen ihre Sucht.",
+ f:["#e9e2cd","#8c2f22"],s:[0,1,2,3].flatMap(y=>[0,1,2,3].map(x=>(x+y)%2?`<rect x="${x*50}" y="${y*50}" width="50" height="50" fill="#cfc4a5"/>`:"")).join("")+weg("M70 185H130L122 165Q112 130 120 105L138 70L115 85L100 55L85 85L62 70L80 105Q88 130 78 165Z","#8c2f22")+kreis(100,50,7,"#8c2f22")},
+{id:"boys",t:"The Boys",a:"Serie",j:"2019–2026",d:"Prime Video",g:["Action","Komödie"],st:5,fo:40,m:60,r:"Eric Kripke",
+ c:["Karl Urban","Jack Quaid","Antony Starr","Erin Moriarty"],
+ h:"Superhelden sind Stars, gehören einem Konzern und sind hinter den Kulissen skrupellos. Eine kleine Truppe ohne Superkräfte will sie zu Fall bringen.",
+ f:["#c4261d","#ffffff"],s:weg("M60 40H140L175 200L125 185L100 205L75 185L25 200Z","#16264d")+weg("M100 75L109 101H136L114 117L122 143L100 127L78 143L86 117L64 101H91Z","#fff")},
+{id:"fallout",t:"Fallout",a:"Serie",j:"seit 2024",d:"Prime Video",g:["Sci-Fi","Action"],st:2,fo:16,m:58,r:"Geneva Robertson-Dworet, Graham Wagner",
+ c:["Ella Purnell","Walton Goggins","Aaron Moten","Kyle MacLachlan"],
+ h:"200 Jahre nach dem Atomkrieg verlässt Lucy zum ersten Mal ihren unterirdischen Bunker, um ihren Vater zu suchen. Oben erwartet sie ein gesetzloses, verstrahltes Kalifornien.",
+ f:["#e0a83a","#17324a"],s:kreis(100,120,72,"#17324a")+kreis(100,120,54,"#3f6f8c")+[0,45,90,135,180,225,270,315].map(w=>`<rect x="91" y="38" width="18" height="24" fill="#17324a" transform="rotate(${w} 100 120)"/>`).join("")+kreis(100,120,24,"#e0a83a")},
+{id:"fleabag",t:"Fleabag",a:"Serie",j:"2016–2019",d:"Prime Video",g:["Komödie","Drama"],st:2,fo:12,m:27,r:"Phoebe Waller-Bridge",
+ c:["Phoebe Waller-Bridge","Sian Clifford","Olivia Colman","Andrew Scott"],
+ h:"Eine junge Londonerin mit eigenem Café stolpert durch Familie, Liebe und Trauer. Ihre ehrlichsten Kommentare gibt sie direkt in die Kamera ab.",
+ f:["#f0b8ae","#20201f"],s:kreis(100,110,60,"#20201f")+kreis(100,122,42,"#f3d9c6")+weg("M55 112Q70 60 145 100Q120 70 100 68Q65 70 55 112Z","#20201f")+kreis(86,120,4,"#20201f")+kreis(118,120,4,"#20201f")+strich("M92 145Q104 150 114 141","#b3262b",5)},
+{id:"saltburn",t:"Saltburn",a:"Film",j:"2023",d:"Prime Video",g:["Thriller","Drama"],m:131,r:"Emerald Fennell",
+ c:["Barry Keoghan","Jacob Elordi","Rosamund Pike","Richard E. Grant"],
+ h:"Der Student Oliver darf den Sommer auf dem riesigen Landsitz seines reichen Kommilitonen Felix verbringen. Aus Bewunderung wird gefährliche Besessenheit.",
+ f:["#4b1f4e","#f4c884"],s:kreis(100,95,46,"#f4c884")+weg("M25 200V130H50V112H70V130H85V95L100 78L115 95V130H130V112H150V130H175V200Z","#210c25")+[38,62,100,138,162].map(x=>`<rect x="${x-4}" y="150" width="8" height="18" fill="#f4c884"/>`).join("")},
+{id:"chernobyl",t:"Chernobyl",a:"Serie",j:"2019",d:"Prime-Zusatzkanäle",k:"HBO Max",g:["Drama","Geschichte"],st:1,fo:5,m:65,r:"Craig Mazin",
+ c:["Jared Harris","Stellan Skarsgård","Emily Watson"],
+ h:"April 1986: Im Kernkraftwerk Tschernobyl explodiert ein Reaktor. Ein Wissenschaftler und ein Funktionär versuchen, die Katastrophe einzudämmen, während der Staat sie vertuscht.",
+ f:["#b9bda4","#23281d"],s:weg("M112 130L118 30H138L144 130Z","#a23a2a")+weg("M116 65H140L141 85H115Z","#efe9d8")+weg("M20 200V130H90V110H160V200Z","#4c5441")+weg("M128 28Q100 10 60 22T10 12V0H200V20Q160 8 128 28Z","#6d735f")},
+{id:"lastofus",t:"The Last of Us",a:"Serie",j:"seit 2023",d:"Prime-Zusatzkanäle",k:"HBO Max",g:["Drama","Horror"],st:2,fo:16,m:55,r:"Craig Mazin, Neil Druckmann",
+ c:["Pedro Pascal","Bella Ramsey","Gabriel Luna","Kaitlyn Dever"],
+ h:"Ein Pilz hat die Menschheit fast ausgelöscht. Der Schmuggler Joel soll die 14-jährige Ellie quer durch die USA bringen, denn sie könnte der Schlüssel zu einem Heilmittel sein.",
+ f:["#5c7046","#f4ecd0"],s:weg("M0 200L20 110H50V80H75V200ZM200 200V95H170V60H140V200Z","#38482d")+strich("M145 60Q155 100 142 130M172 95Q180 130 170 160M50 80Q58 110 48 140","#93ad63",5)+kreis(92,150,8,"#f4ecd0")+weg("M83 200L85 160H99L101 200Z","#f4ecd0")+kreis(114,165,6,"#f4ecd0")+weg("M107 200L109 173H119L121 200Z","#f4ecd0")},
+{id:"dune2",t:"Dune: Part Two",a:"Film",j:"2024",d:"Prime Video",g:["Sci-Fi","Abenteuer"],m:166,r:"Denis Villeneuve",
+ c:["Timothée Chalamet","Zendaya","Rebecca Ferguson","Javier Bardem","Austin Butler"],
+ h:"Paul Atreides lebt unter den Fremen in der Wüste und will den Untergang seiner Familie rächen. Dabei muss er sich zwischen seiner Liebe und dem Schicksal des Universums entscheiden.",
+ f:["#e58b43","#3b1509"],s:kreis(135,75,34,"#ffe0a3")+weg("M0 150Q70 95 130 145T200 130V300H0Z","#c4622a")+weg("M0 190Q60 160 120 190T200 175V300H0Z","#f0a85c")+weg("M58 162L62 142L67 162Z","#3b1509")},
+{id:"halo",t:"Halo",a:"Serie",j:"2022–2024",d:"Prime-Zusatzkanäle",k:"Paramount+",g:["Sci-Fi","Action"],st:2,fo:17,m:50,r:"Kyle Killen, Steven Kane",
+ c:["Pablo Schreiber","Natascha McElhone","Jen Taylor","Yerin Ha"],
+ h:"Im 26. Jahrhundert kämpft die Menschheit gegen das außerirdische Bündnis der Allianz. Der Supersoldat Master Chief beginnt, an seinen Befehlen und seiner Herkunft zu zweifeln.",
+ f:["#17283d","#bfe3f2"],s:`<ellipse cx="100" cy="115" rx="82" ry="46" fill="none" stroke="#7fb6cf" stroke-width="13" transform="rotate(-24 100 115)"/><ellipse cx="100" cy="115" rx="75" ry="40" fill="none" stroke="#4d8a5c" stroke-width="5" transform="rotate(-24 100 115)"/>`+[[30,30],[170,45],[60,200],[180,190],[100,110],[20,150]].map(p=>kreis(p[0],p[1],2.5,"#fff")).join("")},
+{id:"andor",t:"Andor",a:"Serie",j:"2022–2025",d:"Disney+",g:["Sci-Fi","Drama"],st:2,fo:24,m:45,r:"Tony Gilroy",
+ c:["Diego Luna","Stellan Skarsgård","Genevieve O’Reilly","Denise Gough","Kyle Soller"],
+ h:"Der Dieb Cassian Andor will eigentlich nur überleben. Doch der wachsende Druck des Imperiums macht ihn Schritt für Schritt zum Kämpfer der entstehenden Rebellion.",
+ f:["#d9d3c7","#b23a1e"],s:weg("M0 0H200V60L0 130Z","#56646b")+weg("M0 200L200 130V165L0 235Z","#b23a1e")+kreis(100,118,13,"#23292c")+weg("M78 215L84 140H116L122 215Z","#23292c")},
+{id:"encanto",t:"Encanto",a:"Film",j:"2021",d:"Disney+",g:["Animation","Familie"],m:102,r:"Byron Howard, Jared Bush",
+ c:["Stephanie Beatriz","John Leguizamo","María Cecilia Botero"],
+ h:"In der Familie Madrigal hat jeder eine magische Gabe, nur Mirabel nicht. Als der Zauber ihres lebendigen Hauses zu schwinden beginnt, ist ausgerechnet sie die letzte Hoffnung.",
+ f:["#1f8a83","#ffe27a"],s:[0,60,120,180,240,300].map((w,i)=>`<g transform="rotate(${w} 100 115)"><path d="M100 115C70 80 80 45 100 35C120 45 130 80 100 115Z" fill="${["#ef5a7a","#ffb13d"][i%2]}"/></g>`).join("")+kreis(100,115,19,"#ffe27a")},
+{id:"walle",t:"WALL·E",a:"Film",j:"2008",d:"Disney+",g:["Animation","Sci-Fi"],m:98,r:"Andrew Stanton",
+ c:["Ben Burtt","Elissa Knight","Jeff Garlin","Sigourney Weaver"],
+ h:"Ein kleiner Müllroboter räumt seit 700 Jahren allein die verlassene Erde auf. Als die moderne Roboterdame EVE landet, folgt er ihr bis ins Weltall.",
+ f:["#f2c46b","#5d3413"],s:`<rect x="62" y="125" width="76" height="66" rx="5" fill="#d98a22"/><rect x="93" y="98" width="14" height="30" fill="#5d3413"/>`+kreis(80,86,22,"#8a8f8d")+kreis(120,86,22,"#8a8f8d")+kreis(82,87,12,"#22282a")+kreis(118,87,12,"#22282a")+weg("M45 205L62 160V205ZM155 205L138 160V205Z","#5d3413")},
+{id:"shogun",t:"Shōgun",a:"Serie",j:"seit 2024",d:"Disney+",k:"Hulu",g:["Drama","Geschichte"],st:1,fo:10,m:59,r:"Rachel Kondo, Justin Marks",
+ c:["Hiroyuki Sanada","Cosmo Jarvis","Anna Sawai","Tadanobu Asano"],
+ h:"Japan im Jahr 1600: Fürst Toranaga steht allein gegen seine mächtigen Feinde. Da strandet ein englisches Schiff, dessen Steuermann das Kräfteverhältnis verändern könnte.",
+ f:["#ece8dd","#1c2430"],s:kreis(100,100,58,"#c8322b")+weg("M0 185Q25 160 50 185T100 185T150 185T200 185V300H0Z","#9db0b8")+weg("M62 160H140L128 182H74Z","#1c2430")+weg("M98 155V82Q130 110 124 150Z","#1c2430")},
+{id:"prey",t:"Prey",a:"Film",j:"2022",d:"Disney+",k:"Hulu",g:["Action","Sci-Fi"],m:100,r:"Dan Trachtenberg",
+ c:["Amber Midthunder","Dakota Beavers","Dane DiLiegro"],
+ h:"Die junge Comanche Naru will 1719 beweisen, dass sie eine Jägerin ist. In den Wäldern der Great Plains wird sie selbst von einem außerirdischen Wesen gejagt.",
+ f:["#274d3f","#ffd9b0"],s:[15,50,150,185].map((x,i)=>weg(`M${x} ${40+i*8}L${x+30} 200H${x-30}Z`,"#16332a")).join("")+[[94,95],[106,95],[100,105]].map(p=>kreis(p[0],p[1],4.5,"#ff3b2f")).join("")+strich("M80 200Q100 150 120 200","#ffd9b0",4)},
+{id:"severance",t:"Severance",a:"Serie",j:"seit 2022",d:"Apple TV",g:["Thriller","Sci-Fi"],st:2,fo:19,m:50,r:"Dan Erickson",
+ c:["Adam Scott","Britt Lower","Patricia Arquette","John Turturro","Christopher Walken"],
+ h:"Bei der Firma Lumon trennt ein Eingriff im Gehirn die Erinnerungen an Arbeit und Privatleben. Mark beginnt herauszufinden, woran er dort eigentlich arbeitet.",
+ f:["#cfe3df","#17433f"],s:weg("M0 0L70 70V150L0 230Z","#eef6f4")+weg("M200 0L130 70V150L200 230Z","#b3cfca")+weg("M0 230L70 150H130L200 230Z","#2f7a5c")+`<rect x="70" y="70" width="60" height="80" fill="#dcebe8"/>`+kreis(100,104,9,"#17433f")+weg("M88 150L91 114H100V150Z","#17433f")+weg("M100 150V114H109L112 150Z","#5b8f88")},
+{id:"killers",t:"Killers of the Flower Moon",a:"Film",j:"2023",d:"Apple TV",g:["Drama","Krimi"],m:206,r:"Martin Scorsese",
+ c:["Leonardo DiCaprio","Robert De Niro","Lily Gladstone","Jesse Plemons"],
+ h:"Oklahoma in den 1920er-Jahren: Durch Öl sind die Osage reich geworden, dann werden sie einer nach dem anderen ermordet. Mittendrin steht die Ehe von Mollie und Ernest.",
+ f:["#7a2016","#f6dcae"],s:kreis(100,75,42,"#f6dcae")+weg("M82 180L97 85H103L118 180Z","#250a06")+strich("M88 145H112M91 120H109","#250a06",4)+weg("M0 178H200V300H0Z","#4a120c")},
+{id:"wolf",t:"Wolfwalkers",a:"Film",j:"2020",d:"Apple TV",g:["Animation","Abenteuer"],m:103,r:"Tomm Moore, Ross Stewart",
+ c:["Honor Kneafsey","Eva Whittaker","Sean Bean"],
+ h:"Irland 1650: Robyn soll mit ihrem Vater die letzten Wölfe ausrotten. Im Wald freundet sie sich mit Mebh an, die im Schlaf selbst zur Wölfin wird.",
+ f:["#d8702a","#fff0cf"],s:kreis(100,110,76,"#f0a04a")+weg("M55 60L85 88H115L145 60L148 125L100 185L52 125Z","#3a2a20")+weg("M72 112L92 120L76 126ZM128 112L108 120L124 126Z","#ffd84a")+weg("M91 160H109L100 173Z","#fff0cf")},
+{id:"frieren",t:"Frieren",a:"Serie",j:"seit 2023",d:"Crunchyroll",g:["Anime","Fantasy"],st:2,fo:38,m:24,r:"Keiichirō Saitō",
+ c:["Atsumi Tanezaki","Kana Ichinose","Chiaki Kobayashi"],
+ h:"Der Dämonenkönig ist besiegt, die Heldengruppe trennt sich. Für die fast unsterbliche Elfe Frieren vergehen Jahrzehnte wie Tage, bis sie begreift, wie wenig sie ihre Freunde kannte.",
+ f:["#a9cfe4","#24466a"],s:weg("M0 175Q60 145 120 170T200 160V300H0Z","#7fb58a")+[[30,190],[60,176],[95,186],[135,182],[170,192],[150,200]].map(p=>kreis(p[0],p[1],6,"#4a78c9")).join("")+strich("M118 180V60","#6a4a2c",5)+kreis(118,52,10,"#c8322b")+strich("M118 34A18 18 0 1 0 136 52","#e2b84c",5)},
+{id:"bebop",t:"Cowboy Bebop",a:"Serie",j:"1998–1999",d:"Crunchyroll",g:["Anime","Sci-Fi"],st:1,fo:26,m:24,r:"Shin’ichirō Watanabe",
+ c:["Kōichi Yamadera","Unshō Ishizuka","Megumi Hayashibara","Aoi Tada"],
+ h:"Im Jahr 2071 jagen Spike und seine Crew auf dem Raumschiff Bebop Kopfgelder. Chronisch pleite, holt jeden von ihnen die eigene Vergangenheit ein.",
+ f:["#f2cf3a","#1f2350"],s:weg("M0 40H200V75H0ZM0 90H120V108H0Z","#c93a32")+weg("M95 200L110 125L90 105L130 60L142 72L138 200Z","#1f2350")+kreis(132,58,15,"#1f2350")+strich("M147 62L166 56","#fff",3)},
+{id:"jjk0",t:"Jujutsu Kaisen 0",a:"Film",j:"2021",d:"Crunchyroll",g:["Anime","Action"],m:105,r:"Sunghoo Park",
+ c:["Megumi Ogata","Kana Hanazawa","Yūichi Nakamura","Takahiro Sakurai"],
+ h:"Der schüchterne Yuta wird vom Fluchgeist seiner verstorbenen Kindheitsfreundin Rika begleitet. An der Jujuzisten-Schule lernt er, diese gewaltige Kraft zu beherrschen.",
+ f:["#5a3d8c","#ffffff"],s:kreis(100,110,72,"#2b1a4d")+strich("M50 175Q30 90 100 70T150 130T95 145T100 105","#c79bff",8)+strich("M140 40L62 195","#eceaf5",5)+strich("M118 66L134 75","#e2b84c",6)},
+{id:"knives",t:"Knives Out",a:"Film",j:"2019",d:"Netflix",g:["Krimi","Komödie"],m:130,r:"Rian Johnson",
+ c:["Daniel Craig","Ana de Armas","Chris Evans","Jamie Lee Curtis","Christopher Plummer"],
+ h:"Der reiche Krimiautor Harlan Thrombey wird nach seinem 85. Geburtstag tot aufgefunden. Detektiv Benoit Blanc nimmt die zerstrittene Familie unter die Lupe, in der jeder etwas zu verbergen hat.",
+ f:["#5a2f22","#f1d9a8"],s:kreis(100,110,70,"#c98f4a")+kreis(100,110,34,"#2a120c")+[0,40,80,120,160,200,240,280,320].map(w=>`<path d="M96 20H104L102 70H98Z" fill="#f1d9a8" transform="rotate(${w} 100 110)"/>`).join("")},
+{id:"wakeup",t:"Wake Up Dead Man",a:"Film",j:"2025",d:"Netflix",g:["Krimi","Komödie"],m:144,r:"Rian Johnson",
+ c:["Daniel Craig","Josh O’Connor","Glenn Close","Josh Brolin","Mila Kunis"],
+ h:"In einer kleinen Kirchengemeinde geschieht ein Mord, der eigentlich unmöglich ist. Benoit Blanc ermittelt und trifft auf einen jungen Priester, der selbst unter Verdacht gerät.",
+ f:["#1f3a33","#f0e2b8"],s:weg("M50 210V90Q100 10 150 90V210Z","#d9a441")+weg("M65 210V98Q100 40 135 98V210Z","#7a2f3a")+weg("M94 70H106V100H130V112H106V180H94V112H70V100H94Z","#f0e2b8")},
+{id:"dune1",t:"Dune",a:"Film",j:"2021",d:"Prime Video",g:["Sci-Fi","Abenteuer"],m:155,r:"Denis Villeneuve",
+ c:["Timothée Chalamet","Rebecca Ferguson","Oscar Isaac","Jason Momoa","Zendaya"],
+ h:"Das Haus Atreides übernimmt den Wüstenplaneten Arrakis, die einzige Quelle des kostbaren Spice. Als die Familie verraten wird, muss der junge Paul in der Wüste ums Überleben kämpfen.",
+ f:["#c9a06a","#2e1d10"],s:kreis(70,80,26,"#f7e3b8")+kreis(120,58,12,"#f0d49c")+weg("M0 165Q60 110 120 160T200 140V300H0Z","#8f6236")+weg("M0 205Q80 170 200 200V300H0Z","#6b4524")}
+];
+// Weitere Teile und Verwandtes in der Reihenfolge des Erscheinens. id = Titel aus der Bibliothek, sonst eigene Angaben (d = Dienste, fehlt d: noch nicht geprüft)
+const REIHEN=[
+ {n:"Knives-Out-Reihe",l:[{id:"knives",w:"Teil 1"},{id:"glass",w:"Teil 2"},{id:"wakeup",w:"Teil 3"}]},
+ {n:"Dune-Reihe",l:[{id:"dune1",w:"Teil 1",d:["Netflix","Prime Video"]},{id:"dune2",w:"Teil 2",d:["Netflix","Prime Video"]},{t:"Dune: Prophecy",i:"Serie, 2024",w:"Vorgeschichte",d:["HBO Max"]},{t:"Dune: Part Three",i:"Film, 2026",w:"Teil 3",kino:"Noch nicht im Streaming, seit 17. Dezember 2026 im Kino"}]},
+ {n:"Predator-Reihe",l:[{t:"Predator",i:"Film, 1987",w:"Teil 1",d:["Disney+"]},{t:"Predator 2",i:"Film, 1990",w:"Teil 2"},{t:"Predators",i:"Film, 2010",w:"Teil 3"},{t:"Predator – Upgrade",i:"Film, 2018",w:"Teil 4",d:["Disney+"]},{id:"prey",w:"Vorgeschichte"},{t:"Predator: Killer of Killers",i:"Animationsfilm, 2025",w:"Ableger",d:["Disney+"]},{t:"Predator: Badlands",i:"Film, 2025",w:"Teil 6",d:["Disney+"]}]}
+];
+const DIENSTE=["Netflix","Prime Video","Prime-Zusatzkanäle","Disney+","Apple TV","Crunchyroll"];
+let GENRES=[...new Set(T.flatMap(x=>x.g))].sort((a,b)=>a.localeCompare(b,"de"));
+const KEY="filmbibliothek-vorschau";
+const $=s=>document.querySelector(s);
+const lies=(k,sonst)=>{try{return JSON.parse(localStorage.getItem(KEY+k))??sonst}catch(e){return sonst}};
+const merke=(k,v)=>{try{localStorage.setItem(KEY+k,JSON.stringify(v))}catch(e){}};
+// Benutzer: jeder hat eigene gesehene Titel (D) und eine eigene Merkliste (M). "a" ist der erste, seine Daten liegen unter KEY.
+let B=lies("-benutzer",null)||{liste:[{id:"a",name:"Ich"}],aktiv:"a"};
+const PFARBE=["#2f9d68","#c2567a","#4b7fd1","#c98a2b","#8a63c9","#3f9aa8"];
+const D={},M={};
+for(const b of B.liste){D[b.id]=lies(b.id==="a"?"":"-"+b.id,{});M[b.id]=lies("-merk-"+b.id,{})}
+let ges=D[B.aktiv];
+const viele=()=>B.liste.length>1,person=u=>B.liste.find(b=>b.id===u),farbeVon=u=>person(u).farbe||PFARBE[B.liste.findIndex(b=>b.id===u)%PFARBE.length];
+const werHat=(S,id)=>B.liste.filter(b=>S[b.id][id]).map(b=>b.id);
+const bekannt=id=>werHat(D,id).length||werHat(M,id).length;
+let wer="alle";
+// Aufteilung: nur dieser Benutzer, gemeinsam (mindestens zwei) oder alle
+const gehoert=(S,id)=>{const w=werHat(S,id);return wer==="alle"?w.length>0:wer==="gemein"?w.length>1:w.length===1&&w[0]===wer};
+const wessen=id=>person(wer)?wer:ges[id]?B.aktiv:werHat(D,id)[0];
+const eintrag=id=>D[wessen(id)][id];
+let dienst="",ansicht="alle",regal="ruecken",liste="dienst";
+try{const v=localStorage.getItem(KEY+"-liste");if(v==="az"||v==="genre")liste=v}catch(e){}
+try{if(localStorage.getItem(KEY+"-regal")==="cover")regal="cover"}catch(e){}
+
+const speichern=()=>{for(const b of B.liste){merke(b.id==="a"?"":"-"+b.id,D[b.id]);merke("-merk-"+b.id,M[b.id])}merke("-benutzer",B);Abgleich.geaendert()};
+const heute=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const minuten=x=>(x.fo||1)*(x.m||0);
+const std=m=>`${Math.floor(m/60)} Std. ${m%60} Min.`;
+const staffeln=x=>x.st===1?"1 Staffel":x.st+" Staffeln";
+const ortEins=w=>w.d==="Prime-Zusatzkanäle"?(w.k?w.k+" über Prime":"Zusatzkanal bei Prime"):w.k?`${w.d} (${w.k})`:w.d;
+// Für Titel, die bei keinem Dienst enthalten sind: gibt es sie einzeln?
+const einzeln=x=>!x.wo.length&&(x.leihen?.length||x.kaufen?.length)?`<small class="einzeln">${[x.leihen?.length?"Leihen":"",x.kaufen?.length?"Kaufen":""].filter(Boolean).join(" oder ")} möglich</small>`:"";
+const ort=x=>x.wo.map(ortEins).join(", ")||"Zurzeit bei keinem deiner Dienste";
+// Erster Buchstabe ohne Akzente (Ü zu U), Ziffern und Zeichen unter #
+const buchstabe=x=>{const c=x.t.normalize("NFD")[0].toUpperCase();return c>="A"&&c<="Z"?c:"#"};
+const haken=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4.5 4.5L19 7"/></svg>`;
+const foto=(p,g,lazy=true)=>`<img src="${IMG+g+p}" alt=""${lazy?' loading="lazy"':""}>`;
+const bild=x=>`<svg viewBox="0 0 200 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="200" height="300" fill="${x.f[0]}"/>${x.s}</svg>`;
+function cover(x){
+  const w=Math.max(...x.t.split(" ").map(s=>s.length));
+  const g=Math.min(13.5,128/w);
+  return `<span class="cover" aria-hidden="true"><span class="blatt${x.p?" echt":""}">${x.p?foto(x.p,"w342"):""}${bild(x)}<b style="font-size:${g}cqw"><em>${x.c.slice(0,2).join("<br>")}</em>${x.t}</b></span></span>`;
+}
+
+const huelle=x=>`<span class="fall">${cover(x)}<span class="kante" style="--f:${x.f[0]}" aria-hidden="true">${x.t}<span class="dvd">DVD</span></span></span>`;
+// Am rechten Rand die herausgezogene Hülle so weit nach links rücken, dass das Cover ganz zu sehen ist
+function platz(k){
+  if(!k?.classList.contains("ruecken"))return;
+  const w=k.offsetWidth,ende=k.getBoundingClientRect().left+w*.8+162;
+  k.style.setProperty("--x",Math.min(0,document.documentElement.clientWidth-12-ende)+"px");
+}
+["pointerover","focusin"].forEach(e=>document.addEventListener(e,ev=>platz(ev.target.closest?.(".ruecken"))));
+function pfeile(b){
+  const [z,w]=b.parentNode.querySelectorAll(".pfeil"),rest=b.scrollWidth-b.clientWidth;
+  z.hidden=w.hidden=rest<12;z.disabled=b.scrollLeft<6;w.disabled=b.scrollLeft>rest-6;
+}
+addEventListener("resize",()=>document.querySelectorAll(".band").forEach(pfeile));
+function zeigeAlle(){
+  const q=$("#suche").value.trim().toLowerCase(),a=$("#art").value,g=$("#genre").value;
+  const nahe=new Map(such.q&&such.q.toLowerCase()===q?such.ids.map((id,i)=>[id,i]):[]);
+  const passt=x=>(!dienst||x.wo.some(w=>w.d===dienst))&&(!a||x.a===a)&&(!q||nahe.has(x.id)||[x.t,x.r,...x.c,...x.g].join(" ").toLowerCase().includes(q));
+  const basis=(verbunden?alleTitel():T).filter(x=>passt(x)&&(x.wo.length||q&&(!verbunden||x.geprueft)));
+  const l=basis.filter(x=>!g||x.g.includes(g));
+  const offen=verbunden&&!q?stroeme():[],mehrDa=offen.some(s=>s.seite<s.max),alleZahl=offen.reduce((n,s)=>n+s.gesamt,0),n=l.length.toLocaleString("de");
+  $("#treffer").textContent=such.laeuft&&q?"Suche bei TMDB …":!l.length&&laedt?"Lade Titel …":!l.length?"Kein Titel passt zu dieser Auswahl. Nimm einen Filter heraus oder ändere die Suche."
+    :mehrDa&&alleZahl>l.length?`${n} Titel geladen, insgesamt ${dienst?"":"bis zu "}${alleZahl.toLocaleString("de")}`:l.length===1?"1 Titel":n+" Titel";
+  $("#stoerung").hidden=!stoerung;$("#stoerung").textContent=stoerung;
+  if(verbunden)l.sort((x,y)=>q?(nahe.get(x.id)??999)-(nahe.get(y.id)??999):(y.pop||0)-(x.pop||0));
+  const az=liste==="az",nachGenre=liste==="genre",raster=az||q||g||(nachGenre?g:dienst);
+  $("#mehrladen").hidden=!raster||!mehrDa;
+  if(az||nachGenre&&(!q||!verbunden))l.sort((a,b)=>a.t.localeCompare(b.t,"de",{numeric:true}));
+  document.querySelectorAll("[data-liste]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.liste===liste));
+  const da=new Set(l.map(buchstabe));
+  $("#abc").hidden=!(az||nachGenre&&raster)||l.length<2;
+  $("#abc").innerHTML=[..."#ABCDEFGHIJKLMNOPQRSTUVWXYZ"].map(c=>`<button data-abc="${c}" ${da.has(c)?"":"disabled"}>${c}</button>`).join("");
+  // Genre-Auswahl mit Anzahl; sie ersetzt in dieser Ansicht das Auswahlfeld
+  $("#genre").hidden=nachGenre;$("#genres").hidden=!nachGenre;
+  const zahl=n=>basis.filter(x=>!n||x.g.includes(n)).length;
+  $("#genres").innerHTML=["",...GENRES].map(n=>`<button data-genre="${n}" aria-pressed="${g===n}">${n||"Alle Genres"}${verbunden?"":`<small>${zahl(n)}</small>`}</button>`).join("");
+  const karte=x=>`<article class="karte"><button class="oeffnen" data-auf="${x.id}">${huelle(x)}<strong>${x.t}</strong><small>${x.a}, ${x.j}</small>${x.fo?`<small>${staffeln(x)}</small>`:x.m?`<small>${x.m} Min.</small>`:""}${(raster||nachGenre)&&!dienst?`<small>${ort(x)}</small>${einzeln(x)}`:x.k?`<small>${x.k}</small>`:""}</button>${knoepfe(x)}</article>`;
+  // Ohne Suche und ohne gewählten Dienst: eine Reihe je Dienst, sonst alle Treffer als Raster
+  $("#raster").className=raster?"raster":"";
+  const da2=l.filter(x=>x.wo.length),weg2=l.filter(x=>!x.wo.length);
+  $("#raster").innerHTML=raster?da2.map(karte).join("")+(weg2.length?`<h2 class="zwischen">Zurzeit nicht bei deinen Diensten</h2>`+weg2.map(karte).join(""):""):(nachGenre?GENRES:DIENSTE).map(n=>{
+    const r=l.filter(x=>nachGenre?x.g.includes(n):x.wo.some(w=>w.d===n)).slice(0,40);
+    return r.length?`<section class="reihe" aria-label="${n}"><div><h2>${n}</h2><button class="mehr" data-${nachGenre?"genre":"dienst"}="${n}" aria-label="Alle Titel anzeigen: ${n}">Alle anzeigen</button><button class="pfeil" data-blatt="-1" aria-label="${n}: zurückblättern">‹</button><button class="pfeil" data-blatt="1" aria-label="${n}: weiterblättern">›</button></div><div class="band">${r.map(karte).join("")}</div></section>`:""}).join("");
+  document.querySelectorAll(".band").forEach(b=>{b.addEventListener("scroll",()=>pfeile(b),{passive:true});pfeile(b)});
+  const wahl=[dienst,$("#art").value,$("#genre").value,liste].join("|");
+  if(verbunden&&stoerung&&wahl!==auswahlKey){stoerung="";$("#stoerung").hidden=true}
+  stand();if(!q&&!stoerung)nachladen();
+}
+const NOTEN=["Noch nicht bewertet","Schlecht","Geht so","Gut","Sehr gut","Meisterwerk"];
+const herz=`<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5C5 15.5 3 12 3 8.7A4.7 4.7 0 0 1 12 6.8a4.7 4.7 0 0 1 9 1.9c0 3.300-2 6.800-9 11.800Z"/></svg>`;
+const sterne=(id,n)=>`<div class="sterne" role="group" aria-label="Deine Bewertung">${[1,2,3,4,5].map(i=>`<button data-stern="${i}" data-fuer="${id}" class="${i<=n?"an":""}" aria-label="${i} von 5 Sternen, ${NOTEN[i]}" title="${NOTEN[i]}" aria-pressed="${i===n}">★</button>`).join("")}</div>`;
+let nur="alle";
+function summen(){
+  const l=alleTitel().filter(x=>gehoert(D,x.id)),fi=l.filter(x=>x.a==="Film").length,se=l.length-fi,no=l.map(x=>eintrag(x.id).sterne).filter(Boolean);
+  const feld=(w,n)=>`<div><b>${w}</b><span>${n}</span></div>`;
+  $("#summen").innerHTML=feld(fi,fi===1?"Film":"Filme")+feld(se,se===1?"Serie":"Serien")+feld(Math.round(l.reduce((s,x)=>s+minuten(x),0)/60),"Stunden")
+    +(no.length?feld((no.reduce((a,b)=>a+b)/no.length).toLocaleString("de",{minimumFractionDigits:1,maximumFractionDigits:1}),"Ø Sterne"):"");
+  $("#nalle").textContent=l.length;$("#nherz").textContent=l.filter(x=>eintrag(x.id).herz).length;
+}
+function zeigeMeine(){
+  const jemand=alleTitel().some(x=>werHat(D,x.id).length),alle=alleTitel().filter(x=>gehoert(D,x.id));
+  werWahl("#mwer",D,jemand);
+  document.querySelectorAll("#meine .bilanz,#meine .werkzeug").forEach(e=>e.hidden=!alle.length);
+  if(jemand&&!alle.length){
+    $("#mregal").innerHTML=`<div class="leer"><h2>${wer==="gemein"?"Noch nichts gemeinsam gesehen":`Nichts, was nur ${txt(person(wer).name)} gesehen hat`}</h2><p>${wer==="gemein"?"Öffne einen Titel und wähle unter „Gesehen von“ mehrere Namen.":"Titel, die ihr beide gesehen habt, stehen unter „Gemeinsam“."}</p></div>`;return;
+  }
+  if(!alle.length){
+    $("#mregal").innerHTML=`<div class="leer"><h2>Dein Regal ist noch leer</h2><p>Tippe bei einem Film oder einer Serie auf den Haken, dann steht der Titel hier.</p><button class="knopf" id="beispiele">Mit Beispielen füllen</button></div>`;return;
+  }
+  summen();
+  document.querySelectorAll("[data-nur]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.nur===nur));
+  document.querySelectorAll("[data-regal]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.regal===regal));
+  const note=$("#mnote").value,sort=$("#msort").value,wert=x=>eintrag(x.id).sterne||0;
+  const datum=(a,b)=>(eintrag(b.id).am||"").localeCompare(eintrag(a.id).am||""),abc=(a,b)=>a.t.localeCompare(b.t,"de",{numeric:true});
+  const l=alle.filter(x=>(nur!=="herz"||eintrag(x.id).herz)&&(note===""||(note==="0"?!wert(x):wert(x)>=+note)))
+    .sort(sort==="az"?abc:sort==="note"?(a,b)=>wert(b)-wert(a)||abc(a,b):datum);
+  if(!l.length){
+    const keine=nur==="herz"&&!alle.some(x=>eintrag(x.id).herz);
+    $("#mregal").innerHTML=`<div class="leer"><h2>${keine?"Noch keine Lieblinge":"Kein Titel passt zu dieser Auswahl"}</h2><p>${keine?"Öffne einen Titel und tippe auf „Liebling“, oder nutze das Herz auf dem Cover.":"Wähle eine andere Bewertung oder zeige alle Titel an."}</p></div>`;return;
+  }
+  const vorn=x=>{const e=eintrag(x.id),meins=wessen(x.id)===B.aktiv;return `<article class="karte"><button class="oeffnen" data-auf="${x.id}">${huelle(x)}<strong>${x.t}</strong><small>${e.am?"Gesehen am "+e.am.split("-").reverse().join("."):"Gesehen"}</small></button>${meins?`<button class="haken herz" data-herz="${x.id}" aria-pressed="${!!e.herz}" aria-label="${x.t} als Liebling markieren" title="Liebling">${herz}</button>${sterne(x.id,wert(x))}`:festSterne(wert(x))}${viele()?`<div class="punkte">${werHat(D,x.id).map(punkt).join("")}</div>`:""}</article>`};
+  const rueck=x=>{
+    const b=Math.round(Math.max(x.t.length>20?50:38,Math.min(88,22+Math.sqrt(minuten(x))*1.35)));
+    return `<button class="ruecken" data-auf="${x.id}" style="--b:${b}px" aria-label="${x.t} öffnen${eintrag(x.id).herz?", Liebling":""}"><span class="huelle"><span class="r" style="--f:${x.f[0]};white-space:${x.t.length>20?"normal":"nowrap"}">${x.t}<i>${eintrag(x.id).herz?"<u>♥\uFE0E</u>":""}${"★".repeat(wert(x))}</i><span class="dvd">DVD</span></span>${cover(x)}</span></button>`};
+  const reihe=(n,r)=>r.length?`<h2>${n}</h2><div class="${regal==="cover"?"raster":"brett"}">${r.map(regal==="cover"?vorn:rueck).join("")}</div>`:"";
+  const vor=nur==="herz";
+  $("#mregal").innerHTML=reihe(vor?"Lieblingsfilme":"Filme",l.filter(x=>x.a==="Film"))+reihe(vor?"Lieblingsserien":"Serien",l.filter(x=>x.a==="Serie"))
+    +`<p class="hinweis">${regal==="cover"?"Tippe unter einem Cover auf die Sterne, um den Titel zu bewerten. ":"Je länger ein Titel läuft, desto dicker ist sein Rücken. "}Bei Serien zählt die ganze Serie.</p>`;
+}
+const punkt=u=>`<span class="punkt" style="--p:${farbeVon(u)}" title="${txt(person(u).name)}" aria-label="${txt(person(u).name)}">${person(u).bild?`<img src="${person(u).bild}" alt="">`:txt([...person(u).name][0].toUpperCase())}</span>`;
+const festSterne=n=>`<span class="feststern" role="img" aria-label="${NOTEN[n]}">${"★".repeat(n)}<i>${"★".repeat(5-n)}</i></span>`;
+function werWahl(wo,S,da){
+  if(wer!=="alle"&&(!viele()||wer!=="gemein"&&!person(wer)))wer="alle";
+  $(wo).hidden=!viele()||!da;
+  const jetzt=wer,n=w=>{wer=w;const c=alleTitel().filter(x=>gehoert(S,x.id)).length;wer=jetzt;return c};
+  $(wo).innerHTML=[["alle","Alle"],...B.liste.map(b=>[b.id,"Nur "+txt(b.name)]),["gemein","Gemeinsam"]].map(([w,t])=>`<button data-wer="${w}" aria-pressed="${w===wer}">${t}<small>${n(w)}</small></button>`).join("");
+}
+const tonne=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>`;
+/* Von der Merkliste löschen: gelöscht wird, was gerade zu sehen ist, also bei "Alle" und "Gemeinsam" für jeden, der es gemerkt hat */
+let kSicht=[],kZurueck=null,kUhr=0;
+function kLoeschen(ids){
+  kZurueck=[];
+  for(const id of ids)for(const u of werHat(M,id)){kZurueck.push([u,id,M[u][id]]);delete M[u][id]}
+  const wen=[...new Set(kZurueck.map(z=>z[0]))].map(u=>person(u).name);
+  speichern();behalten();zeichne();
+  kMeldung(`${ids.length===1?`„${titel(ids[0]).t}“`:ids.length+" Titel"} gelöscht${viele()?` (bei ${txt(wen.join(" und "))})`:""}`);
+}
+function kMeldung(t){
+  clearTimeout(kUhr);$("#kmeldung").innerHTML=t?`<span>${t}</span><button data-kzurueck="1">Rückgängig</button>`:"";
+  if(t)kUhr=setTimeout(()=>{kZurueck=null;kMeldung("")},12000);
+}
+function kHolen(){
+  for(const [u,id,e] of kZurueck||[])if(M[u]&&!M[u][id]&&!D[u][id])M[u][id]=e;
+  kZurueck=null;kMeldung("");speichern();behalten();zeichne();
+}
+function zeigeMerk(){
+  const da=alleTitel().some(x=>werHat(M,x.id).length);
+  werWahl("#kwer",M,da);$("#kwerkzeug").hidden=!da;
+  const a=$("#kart").value,d=$("#kdienst").value,sort=$("#ksort").value,am=x=>Math.max(...werHat(M,x.id).map(u=>M[u][x.id].am));
+  const l=alleTitel().filter(x=>gehoert(M,x.id)&&(!a||x.a===a)&&(!d||(d==="*"?einzeln(x):x.wo.some(w=>w.d===d))))
+    .sort(sort==="az"?(x,y)=>x.t.localeCompare(y.t,"de",{numeric:true}):sort==="kurz"?(x,y)=>(minuten(x)||1e9)-(minuten(y)||1e9):(x,y)=>am(y)-am(x));
+  kSicht=l.map(x=>x.id);
+  const k=$("#kalle");k.hidden=!l.length;k.classList.remove("sicher");
+  k.innerHTML=tonne+(l.length===alleTitel().filter(x=>werHat(M,x.id).length).length?"Ganze Liste löschen":`Diese ${l.length===1?"Auswahl":l.length+" Titel"} löschen`);
+  $("#kliste").innerHTML=l.length?`<div class="raster">${l.map(x=>`<article class="karte"><button class="oeffnen" data-auf="${x.id}">${huelle(x)}<strong>${x.t}</strong><small>${x.a}, ${x.j}</small><small>${x.fo?staffeln(x):x.m?std(x.m):""}</small><small>${ort(x)}</small>${einzeln(x)}${wechsel(x)?`<small class="neudienst">${wechselText(wechsel(x))}</small>`:""}</button>${knoepfe(x)}${viele()?`<div class="punkte">${werHat(M,x.id).map(punkt).join("")}</div>`:""}<button class="kloeschen" data-kweg="${x.id}" aria-label="${x.t} von der Merkliste löschen">${tonne}Löschen</button></article>`).join("")}</div>`
+    :`<div class="leer"><h2>${da?"Kein Titel passt zu dieser Auswahl":"Deine Merkliste ist noch leer"}</h2><p>${da?"Wähle einen anderen Benutzer, einen anderen Dienst oder zeige alle an.":"Tippe bei einem Titel auf das Lesezeichen, dann findest du ihn hier wieder."}</p></div>`;
+}
+const marke=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.500h12v17l-6-4.500-6 4.500z"/></svg>`;
+const knoepfe=x=>`<button class="haken" data-haken="${x.id}" aria-pressed="${!!ges[x.id]}" aria-label="${x.t} als gesehen markieren" title="Gesehen">${haken}</button><button class="haken marke" data-merk="${x.id}" aria-pressed="${!!M[B.aktiv][x.id]}" aria-label="${x.t} auf die Merkliste setzen" title="Merkliste">${marke}</button>`;
+function merken(id,u=B.aktiv){
+  M[u][id]?delete M[u][id]:M[u][id]={am:Date.now()};speichern();behalten();zeichne();
+  const x=titel(id);if(M[u][id]&&verbunden&&!x.voll)laden(x).catch(()=>{});
+}
+/* Benutzer verwalten */
+function kopfzeile(){
+  const b=person(B.aktiv);
+  $("#benutzer").innerHTML=punkt(b.id);$("#benutzer").title="Benutzer: "+b.name;$("#benutzer").setAttribute("aria-label","Benutzer: "+b.name+". Wechseln oder anlegen");
+  document.body.dataset.wo=ansicht;$("#seitenname").textContent={alle:"Entdecken",meine:"Bibliothek",merk:"Merkliste"}[ansicht];
+  $("#regalname").textContent=viele()?"Unsere Bibliothek":"Meine Bibliothek";
+}
+function benutzerDialog(fokus){
+  const d=$("#bdialog"),neu=B.liste.length<6;
+  d.innerHTML=`<h2 id="btitel">Benutzer</h2><p>Jeder hat eigene Sterne, Meinungen und eine eigene Merkliste. Tippe auf einen Kreis, um zu wechseln.</p>
+   <ul>${B.liste.map(b=>`<li><button class="wechsel" data-wechsel="${b.id}" aria-pressed="${b.id===B.aktiv}" aria-label="Zu ${txt(b.name)} wechseln">${punkt(b.id)}</button>
+     <label><input data-name="${b.id}" value="${txt(b.name)}" maxlength="20" aria-label="Name"><small>${b.id===B.aktiv?"Gerade aktiv":`${Object.keys(D[b.id]).length} gesehen, ${Object.keys(M[b.id]).length} gemerkt`}</small></label>
+     <button class="weg" data-icon="${b.id}" aria-label="Icon von ${txt(b.name)} gestalten">Icon gestalten</button>
+     ${viele()?`<button class="weg" data-weg="${b.id}" aria-label="${txt(b.name)} löschen">Löschen</button>`:""}</li>`).join("")}</ul>
+   ${neu?`<form id="bform"><label for="bneu">Neuer Benutzer</label><div><input id="bneu" maxlength="20" placeholder="Name" autocomplete="off" required><button class="knopf">Anlegen</button></div></form>`:""}
+   <button class="zu" aria-label="Schließen">×</button>`;
+  if(!d.open)d.showModal();
+  (fokus?d.querySelector(fokus):null)?.focus();
+}
+/* Icon gestalten: Bild aus einem Film wählen, Ausschnitt schieben und zoomen, fertig ist ein kleines Bild im Browser */
+let ico=null,icoUhr=0;
+const icoArten=[["szenen","Filmbilder"],["leute","Darsteller"],["plakate","Plakate"]];
+function iconDialog(u){
+  const b=person(u),d=$("#icondialog");
+  ico={u,farbe:farbeVon(u),img:null,z:1,x:.5,y:.5,neu:false,weg:false,art:"szenen",titel:null};
+  d.innerHTML=`<h2 id="ititel">Icon für ${txt(b.name)}</h2>
+   <div class="iform"><div class="ivor"><canvas id="ileinwand" width="256" height="256" tabindex="0" aria-label="Vorschau. Mit der Maus oder den Pfeiltasten verschieben."></canvas>
+     <label id="izoomfeld" hidden>Größe<input id="izoom" type="range" min="1" max="5" step=".02" value="1"></label></div>
+    <div class="iwahl"><div class="ifarben" role="group" aria-label="Farbe">${PFARBE.concat("#d23345","#e8b84f","#e8eaee","#4a5059").map(f=>`<button data-ifarbe="${f}" style="--p:${f}" aria-label="Farbe ${f}" aria-pressed="${f===ico.farbe}"></button>`).join("")}</div>
+     <p id="ihinweis">Wähle unten ein Bild. Danach kannst du es im Kreis verschieben und vergrößern.</p>
+     <div class="iknopf"><button class="knopf" data-ifertig="1">Speichern</button><button class="knopf zweit" data-ibuchstabe="1">Nur Buchstabe</button><label class="knopf zweit" tabindex="0">Eigenes Foto<input id="ifoto" type="file" accept="image/*" hidden></label></div></div></div>
+   ${verbunden?`<input id="isuche" type="search" placeholder="Film oder Serie suchen" aria-label="Film oder Serie suchen">`:`<p class="stoerung">Für Bilder aus Filmen verbinde zuerst TMDB in den Einstellungen.</p>`}
+   <div id="iauswahl"></div><button class="zu" aria-label="Schließen">×</button>`;
+  if(b.bild){const i=new Image();i.onload=()=>{if(ico?.u===u&&!ico.neu&&!ico.weg){ico.alt=i;icoMalen()}};i.src=b.bild}
+  if(!d.open)d.showModal();
+  icoMalen();if(verbunden)icoTitel(alleTitel().filter(x=>x.p&&bekannt(x.id)),"Aus eurer Bibliothek");
+}
+function icoMalen(){
+  const c=$("#ileinwand");if(!c)return;
+  const z=c.getContext("2d"),n=256;z.clearRect(0,0,n,n);
+  z.save();z.beginPath();z.arc(n/2,n/2,n/2,0,7);z.clip();z.fillStyle=ico.farbe;z.fillRect(0,0,n,n);
+  const i=ico.img||ico.alt;
+  if(i){
+    // Bild füllt den Kreis immer ganz, der Ausschnitt bleibt innerhalb des Bildes
+    const seite=Math.min(i.naturalWidth,i.naturalHeight)/(ico.img?ico.z:1),hx=seite/2/i.naturalWidth,hy=seite/2/i.naturalHeight;
+    if(ico.img){ico.x=Math.min(1-hx,Math.max(hx,ico.x));ico.y=Math.min(1-hy,Math.max(hy,ico.y))}
+    const x=ico.img?ico.x:.5,y=ico.img?ico.y:.5;
+    z.drawImage(i,x*i.naturalWidth-seite/2,y*i.naturalHeight-seite/2,seite,seite,0,0,n,n);
+  }else{z.fillStyle="#fff";z.font="700 120px 'Segoe UI',system-ui,sans-serif";z.textAlign="center";z.textBaseline="middle";z.fillText([...person(ico.u).name][0].toUpperCase(),n/2,n/2+6)}
+  z.restore();c.style.setProperty("--p",ico.farbe);
+  $("#izoomfeld").hidden=!ico.img;
+}
+async function icoBild(quelle,hoch){
+  const mein=ico,i=new Image();if(!quelle.startsWith("blob:"))i.crossOrigin="anonymous";i.src=quelle;
+  try{await i.decode()}catch(e){$("#ihinweis").textContent="Dieses Bild lässt sich nicht laden. Nimm bitte ein anderes.";return}
+  if(ico!==mein||!$("#icondialog").open)return;
+  Object.assign(ico,{img:i,neu:true,weg:false,z:1,x:.5,y:hoch?.3:.5});$("#izoom").value=1;
+  $("#ihinweis").textContent="Ziehe das Bild im Kreis an die richtige Stelle. Mit „Größe“ oder dem Mausrad holst du es näher heran.";icoMalen();
+}
+function icoTitel(l,kopf){
+  ico.titel=null;
+  $("#iauswahl").innerHTML=l.length?`<h3>${kopf}</h3><div class="iraster">${l.slice(0,40).map(x=>`<button data-ititel="${x.id}">${foto(x.p,"w185")}<span>${x.t}</span></button>`).join("")}</div>`:`<p>${kopf==="Treffer"?"Nichts gefunden. Versuche einen anderen Titel.":"Suche oben nach einem Film oder einer Serie."}</p>`;
+}
+async function icoOeffnen(id){
+  const x=titel(id),mein=ico;ico.titel=id;
+  $("#iauswahl").innerHTML="<p>Lade Bilder …</p>";
+  try{
+    const [,b]=await Promise.all([laden(x),x.alleBilder||tmdb(pfad(x)+"/images",{include_image_language:"null,de,en"})]);
+    x.alleBilder=b;
+    if(ico===mein&&ico.titel===id&&$("#icondialog").open)icoBilder();
+  }catch(e){if(ico===mein&&$("#iauswahl"))$("#iauswahl").innerHTML=`<p class="stoerung">${meldung(e)}</p>`}
+}
+function icoBilder(){
+  const x=titel(ico.titel),ohne=l=>[...l.filter(v=>!v.iso_639_1),...l.filter(v=>v.iso_639_1)];
+  ico.liste=ico.art==="leute"?(x.leute||[]).filter(p=>p.foto).slice(0,60).map(p=>({v:p.foto,g:"w185",q:"h632",t:p.als||p.n,u:p.als?p.n:"",hoch:true}))
+    :ico.art==="plakate"?ohne(x.alleBilder.posters).slice(0,40).map(v=>({v:v.file_path,g:"w185",q:"w780",hoch:true})):ohne(x.alleBilder.backdrops).slice(0,40).map(v=>({v:v.file_path,g:"w300",q:"w1280"}));
+  $("#iauswahl").innerHTML=`<div class="ikopf"><button class="knopf zweit" data-izurueck="1">Anderer Titel</button><h3>${x.t}</h3></div>
+   <div class="wahl" role="group" aria-label="Art der Bilder">${icoArten.map(([a,t])=>`<button data-iart="${a}" aria-pressed="${a===ico.art}">${t}</button>`).join("")}</div>
+   ${ico.liste.length?`<div class="iraster i-${ico.art}">${ico.liste.map((b,i)=>`<button data-ibild="${i}" aria-label="${b.t||"Bild "+(i+1)} wählen">${foto(b.v,b.g)}${b.t?`<span>${b.t}<small>${b.u}</small></span>`:""}</button>`).join("")}</div>`:"<p>Hier gibt es keine Bilder. Wähle oben eine andere Art.</p>"}`;
+}
+function icoSpeichern(){
+  const b=person(ico.u);b.farbe=ico.farbe;
+  if(ico.weg)delete b.bild;
+  else if(ico.img){
+    const c=document.createElement("canvas");c.width=c.height=192;c.getContext("2d").drawImage($("#ileinwand"),0,0,192,192);
+    b.bild=c.toDataURL("image/webp",.88);
+  }
+  speichern();zeichne();$("#icondialog").close();if($("#bdialog").open)benutzerDialog(`[data-icon="${b.id}"]`);
+}
+{const d=$("#icondialog");let zug=null;
+ const schieben=(dx,dy)=>{if(!ico?.img)return;const i=ico.img,q=Math.min(i.naturalWidth,i.naturalHeight)/ico.z;ico.x-=dx*q/i.naturalWidth;ico.y-=dy*q/i.naturalHeight;icoMalen()};
+ const zoom=z=>{if(!ico?.img)return;ico.z=Math.min(5,Math.max(1,z));$("#izoom").value=ico.z;icoMalen()};
+ d.addEventListener("pointerdown",e=>{if(e.target.id==="ileinwand"&&ico.img){zug=[e.clientX,e.clientY];e.target.setPointerCapture(e.pointerId)}});
+ d.addEventListener("pointermove",e=>{if(!zug)return;const b=$("#ileinwand").clientWidth;schieben((e.clientX-zug[0])/b,(e.clientY-zug[1])/b);zug=[e.clientX,e.clientY]});
+ ["pointerup","pointercancel"].forEach(n=>d.addEventListener(n,()=>zug=null));
+ d.addEventListener("wheel",e=>{if(e.target.id==="ileinwand"&&ico.img){e.preventDefault();zoom(ico.z*(e.deltaY<0?1.1:.91))}},{passive:false});
+ d.addEventListener("keydown",e=>{
+   if(e.target.matches("label.knopf")&&(e.key==="Enter"||e.key===" ")){e.preventDefault();$("#ifoto").click()}
+   const w={ArrowLeft:[-.04,0],ArrowRight:[.04,0],ArrowUp:[0,-.04],ArrowDown:[0,.04]}[e.key];if(w&&e.target.id==="ileinwand"){e.preventDefault();schieben(...w)}});
+ d.addEventListener("input",e=>{
+   if(e.target.id==="izoom")zoom(+e.target.value);
+   if(e.target.id==="isuche"){
+     clearTimeout(icoUhr);const q=e.target.value.trim(),mein=ico;
+     if(q.length<2)return icoTitel(alleTitel().filter(x=>x.p&&bekannt(x.id)),"Aus eurer Bibliothek");
+     icoUhr=setTimeout(async()=>{try{
+       const r=await titelliste("search/multi",{query:q});
+       if(ico===mein&&$("#isuche")?.value.trim()===q)icoTitel(r.results.filter(v=>v.media_type!=="person"&&v.poster_path).map(v=>aufnehmen(v,v.media_type)),"Treffer");
+     }catch(f){if(ico===mein)$("#iauswahl").innerHTML=`<p class="stoerung">${meldung(f)}</p>`}},350);
+   }});
+ d.addEventListener("change",async e=>{if(e.target.id==="ifoto"&&e.target.files[0]){const u=URL.createObjectURL(e.target.files[0]);await icoBild(u);URL.revokeObjectURL(u);e.target.value=""}});
+}
+function wechseln(u){B.aktiv=u;ges=D[u];speichern();zeichne()}
+document.addEventListener("submit",ev=>{
+  if(ev.target.id!=="bform")return;
+  ev.preventDefault();const n=$("#bneu").value.trim();if(!n)return;
+  const id="u"+Date.now();B.liste.push({id,name:n});D[id]={};M[id]={};speichern();zeichne();benutzerDialog("#bneu");
+});
+document.addEventListener("change",ev=>{
+  const u=ev.target.dataset?.name;if(!u)return;
+  const n=ev.target.value.trim();if(n)person(u).name=n;speichern();zeichne();benutzerDialog();
+});
+function zeichne(){
+  kopfzeile();
+  $("#zahl").textContent=new Set(B.liste.flatMap(b=>Object.keys(D[b.id]))).size;$("#mzahl").textContent=new Set(B.liste.flatMap(b=>Object.keys(M[b.id]))).size;
+  $("#alle").hidden=ansicht!=="alle";$("#meine").hidden=ansicht!=="meine";$("#merkliste").hidden=ansicht!=="merk";
+  document.querySelectorAll("nav button").forEach(b=>b.dataset.ansicht===ansicht?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));
+  // Nur die Haken auffrischen, damit die Reihen beim Markieren nicht zurückspringen
+  document.querySelectorAll(".haken[data-haken]").forEach(h=>h.setAttribute("aria-pressed",!!ges[h.dataset.haken]));
+  document.querySelectorAll(".marke[data-merk]").forEach(h=>h.setAttribute("aria-pressed",!!M[B.aktiv][h.dataset.merk]));
+  document.querySelectorAll(".band").forEach(pfeile);
+  zeigeMeine();zeigeMerk();zeigeWechsel();
+}
+/* ---------- TMDB: Katalog, Plakate, Fotos ----------
+   Der Schlüssel bleibt nur in diesem Browser. Fremde Texte werden beim Einlesen entschärft (txt). */
+const TMDB={dark:"t70523",stranger:"t66732",westen:"m49046",glass:"m661374",gambit:"t87739",boys:"t76479",fallout:"t106379",fleabag:"t67070",saltburn:"m930564",chernobyl:"t87108",lastofus:"t100088",dune2:"m693134",halo:"t52814",andor:"t83867",encanto:"m568124",walle:"m10681",shogun:"t126308",prey:"m766507",severance:"t95396",killers:"m466420",wolf:"m441130",frieren:"t209867",bebop:"t30991",jjk0:"m810693",knives:"m546554",wakeup:"m812583",dune1:"m438631"};
+const EIGEN=Object.fromEntries(Object.entries(TMDB).map(([a,b])=>[b,a]));
+// Genre-Name: Nummern bei TMDB für [Film, Serie]
+const GNR={Abenteuer:[12,10759],Action:[28,10759],Animation:[16,16],Anime:[16,16],Dokumentation:[99,99],Drama:[18,18],Familie:[10751,"10751|10762"],Fantasy:[14,10765],Geschichte:[36,0],Horror:[27,0],Komödie:[35,35],Krieg:[10752,10768],Krimi:[80,80],Liebe:[10749,0],Musik:[10402,0],Mystery:[9648,9648],Reality:[0,10764],"Sci-Fi":[878,10765],Thriller:[53,0],Western:[37,37]};
+const IMG="https://image.tmdb.org/t/p/";
+const txt=s=>String(s??"").replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+let schluessel=lies("-tmdb",""),verbunden=false,stoerung="",anbieterNr=null;
+let warten=[],aktiv=0;
+// Höchstens 8 Anfragen gleichzeitig; bei „zu viele Anfragen“ kurz warten und wiederholen
+async function tmdb(pfad,p={},key=schluessel){
+  if(aktiv>=8)await new Promise(r=>warten.push(r));
+  aktiv++;
+  try{
+    const q=new URLSearchParams({language:"de-DE",...p}),lang=key.length>40;
+    if(!lang)q.set("api_key",key);
+    for(let n=0;;n++){
+      const r=await fetch(`https://api.themoviedb.org/3/${pfad}?${q}`,lang?{headers:{Authorization:"Bearer "+key}}:{});
+      if(r.status===429&&n<4||r.status>=500&&n<2){await new Promise(f=>setTimeout(f,800*(n+1)));continue}
+      if(!r.ok)throw Object.assign(new Error("TMDB "+r.status),{status:r.status});
+      return await r.json();
+    }
+  }finally{aktiv--;warten.shift()?.()}
+}
+// Trefferliste holen; Titel in fremder Schrift (z. B. Japanisch) durch den englischen Titel ersetzen
+const fremd=t=>/\p{L}/u.test(t||"")&&!/\p{Script=Latin}/u.test(t);
+async function titelliste(pfad,p={}){
+  const alle=r=>[...r.results||[],...r.cast||[],...r.crew||[],...r.parts||[]],r=await tmdb(pfad,p);
+  if(alle(r).some(v=>fremd(v.title||v.name))){
+    const en=await tmdb(pfad,{...p,language:"en-US"}).catch(()=>({})),namen=new Map(alle(en).map(v=>[v.id+(v.title?"m":"t"),v.title||v.name]));
+    for(const v of alle(r)){const n=namen.get(v.id+(v.title?"m":"t"));if(fremd(v.title||v.name)&&n&&!fremd(n))v[v.title?"title":"name"]=n}
+    if(fremd(r.name))r.name=en.name;
+  }
+  return r;
+}
+const K=new Map(Object.entries(lies("-titel",{})));   // Titel aus dem Katalog; gespeicherte stehen sofort bereit
+const titel=id=>T.find(t=>t.id===id)||K.get(id);
+const alleTitel=()=>[...T,...K.values()];
+for(const x of T){x.d0=x.d;x.wo=[{d:x.d,k:x.k}];x.tm=TMDB[x.id]}
+{const b=lies("-bilder",{});for(const x of T)if(schluessel&&b[x.id])Object.assign(x,b[x.id])}
+function behalten(){
+  const o={};
+  for(const [id,x] of K)if(bekannt(id)){const {leute,bilder,reihe,voll,links,pop,trailer,fehler,alleBilder,...y}=x;o[id]={...y,c:y.c.slice(0,30)}}
+  merke("-titel",o);
+  // Feste Titel: geprüfte Anbieter ebenfalls merken
+  const fest=lies("-bilder",{});
+  for(const x of T)if(x.geprueft&&bekannt(x.id))fest[x.id]={p:x.p,b:x.b,wo:x.wo,d:x.d,k:x.k,leihen:x.leihen,kaufen:x.kaufen,geprueft:true,ts:fest[x.id]?.ts||Date.now()};
+  merke("-bilder",fest);
+  // Vergleichsstand für neue Titel anlegen, für entfernte löschen
+  for(const id in STAND)if(!bekannt(id))delete STAND[id];
+  for(const x of alleTitel())if(x.geprueft&&bekannt(x.id)&&!STAND[x.id])STAND[x.id]=dienstNamen(x);
+  merke("-stand",STAND);Abgleich.geaendert();
+}
+/* Dienstwechsel: STAND hält fest, wo ein Titel zuletzt bekannt war. Der Unterschied zu heute wird angezeigt, bis er mit „Verstanden“ bestätigt ist. */
+const STAND=lies("-stand",{});
+const dienstNamen=x=>[...new Set(x.wo.map(w=>w.d==="Prime-Zusatzkanäle"?ortEins(w):w.d))];
+function wechsel(x){
+  const alt=STAND[x.id];if(!alt||!x.geprueft||!bekannt(x.id))return null;
+  const jetzt=dienstNamen(x),weg=alt.filter(d=>!jetzt.includes(d)),neu=jetzt.filter(d=>!alt.includes(d));
+  return weg.length||neu.length?{weg,neu,nichts:!jetzt.length}:null;
+}
+const wechselText=w=>[w.neu.length?"Neu bei "+w.neu.join(", "):"",w.weg.length?"Nicht mehr bei "+w.weg.join(", "):"",w.nichts?"Zurzeit bei keinem deiner Dienste":""].filter(Boolean).join(". ");
+let pruefText="";
+function zeigeWechsel(){
+  for(const [wo,S,knopf] of [["#mwechsel",D,"#mpunkt"],["#kwechsel",M,"#kpunkt"]]){
+    const da=alleTitel().filter(x=>werHat(S,x.id).length),l=da.map(x=>[x,wechsel(x)]).filter(v=>v[1]).sort((a,b)=>a[0].t.localeCompare(b[0].t,"de",{numeric:true}));
+    $(knopf).hidden=!l.length;
+    $(wo).innerHTML=(l.length?`<div class="wechselbox"><div><h2>Dienst gewechselt<small>${l.length}</small></h2><button class="knopf zweit" data-verstanden="${wo.slice(1)}">Verstanden</button></div>
+      <ul>${l.map(([x,w])=>`<li><button data-auf="${x.id}">${x.t}</button><span>${wechselText(w)}</span></li>`).join("")}</ul></div>`:"")
+      +(schluessel&&da.length?`<p class="pruefstand">${pruefText||geprueftAm()}</p>`:"");
+  }
+}
+function geprueftAm(){
+  const z=lies("-geprueft",0);if(!z)return "";
+  const d=new Date(z),tag=d.toDateString()===new Date().toDateString()?"heute":"am "+d.toLocaleDateString("de-DE",{day:"numeric",month:"long"});
+  return `Dienste zuletzt geprüft: ${tag} um ${d.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})} Uhr`;
+}
+/* Beim Start: Bibliothek und Merkliste im Hintergrund auffrischen, höchstens einmal je Stunde und nur 3 Anfragen gleichzeitig, damit der Katalog Vorrang hat */
+async function auffrischen(){
+  if(pruefText)return;
+  // Titel ohne Angaben zu Leihen und Kaufen stammen aus einer älteren Fassung und werden sofort nachgeholt
+  const bald=Date.now()-lies("-geprueft",0)<36e5,l=alleTitel().filter(x=>bekannt(x.id)&&!x.voll&&(!bald||x.geprueft&&!x.leihen)),alle=l.length;let fertig=0,fehler=null;
+  if(!alle)return;
+  const melde=()=>{pruefText=`Prüfe Dienste: ${fertig} von ${alle} Titeln`;document.querySelectorAll(".pruefstand").forEach(p=>p.textContent=pruefText)};
+  melde();zeigeWechsel();
+  await Promise.all([1,2,3].map(async()=>{
+    for(let x;!fehler&&(x=l.shift());){
+      try{
+        const r=await tmdb(pfad(x),{append_to_response:"watch/providers"});
+        if(r.poster_path)x.p=r.poster_path;if(r.backdrop_path)x.b=r.backdrop_path;
+        if(!T.includes(x)){umfang(x,r);if(r.overview){x.h=txt(r.overview);x.englisch=false}}
+        else x.hulu=x.wo.some(w=>w.k==="Hulu");
+        if(r["watch/providers"]?.results)setzeAnbieter(x,r["watch/providers"]);
+      }catch(e){if(e.status!==404)fehler=e}   // 404: Titel gibt es bei TMDB nicht mehr, alte Angaben behalten
+      fertig++;melde();
+    }
+  }));
+  if(fehler)console.error(fehler);else merke("-geprueft",Date.now());
+  pruefText=fehler?"Die Dienste ließen sich gerade nicht vollständig prüfen. Beim nächsten Start versucht es die App noch einmal.":"";
+  behalten();zeichne();
+  if(fehler)pruefText="";
+}
+function dienstVon(p){
+  const n=p.provider_name;
+  if(/\bama?zon\b.*channel/i.test(n))return {d:"Prime-Zusatzkanäle",k:txt(n.replace(/\s*\bama?zon\b/i,"").replace(/\s*channel\s*$/i,"").trim())};
+  if(p.provider_id===2||/store|kaufen/i.test(n))return null;
+  const d=/^netflix/i.test(n)?"Netflix":/^amazon prime video/i.test(n)?"Prime Video":/^disney/i.test(n)?"Disney+":/^apple tv/i.test(n)?"Apple TV":/^crunchyroll/i.test(n)?"Crunchyroll":"";
+  return d&&{d};
+}
+// Eigene Dienste vor Zusatzkanälen, die extra kosten
+const rang=w=>w.d==="Prime-Zusatzkanäle"?99:DIENSTE.indexOf(w.d);
+function setzeAnbieter(x,wp){
+  const de=wp?.results?.DE||{},l=[];
+  for(const p of [...de.flatrate||[],...de.free||[],...de.ads||[]]){const w=dienstVon(p);if(w&&!l.some(v=>v.d===w.d&&v.k===w.k))l.push(w)}
+  l.sort((a,b)=>(x.d0!=="Prime-Zusatzkanäle")*((b.d===x.d0)-(a.d===x.d0))||rang(a)-rang(b));
+  if(x.hulu)l.forEach(w=>{if(w.d==="Disney+")w.k="Hulu"});
+  for(const [k,v] of [["leihen",de.rent],["kaufen",de.buy]])x[k]=[...new Set((v||[]).map(p=>txt(p.provider_name)))];
+  x.wo=l;x.geprueft=true;x.d=l[0]?.d||"";x.k=l[0]?.k;
+}
+const FARBEN=["#2b3a4a","#4a2f35","#2f463b","#473c2a","#3a3150","#2c4650","#50392c","#3d3f45"];
+// Kurzangaben aus einer Trefferliste zu einem Titel der App machen
+function aufnehmen(r,art,dienst){
+  const film=art==="movie",tm=(film?"m":"t")+r.id,eigen=EIGEN[tm];
+  let x=eigen?titel(eigen):K.get(tm);
+  if(!x){
+    const name=txt(film?r.title:r.name),jahr=((film?r.release_date:r.first_air_date)||"").slice(0,4),ids=r.genre_ids||(r.genres||[]).map(g=>g.id);
+    const g=Object.keys(GNR).filter(n=>String(GNR[n][film?0:1]).split("|").some(i=>ids.includes(+i))&&(n!=="Anime"||r.original_language==="ja"));
+    x={id:tm,tm,t:name||"Ohne Titel",a:film?"Film":"Serie",j:jahr||"Jahr unbekannt",g,r:"",c:[],h:txt(r.overview),f:[FARBEN[r.id%FARBEN.length],"#fff"],s:"",wo:[],d:"",datum:(film?r.release_date:r.first_air_date)||""};
+    K.set(tm,x);
+  }
+  x.pop=r.popularity||0;if(r.poster_path)x.p=r.poster_path;if(r.backdrop_path)x.b=r.backdrop_path;
+  if(dienst&&!x.geprueft&&!x.wo.some(w=>w.d===dienst)){
+    x.wo.push({d:dienst});x.wo.sort((a,b)=>rang(a)-rang(b));
+    if(!eigen){x.d=x.wo[0].d;x.k=x.wo[0].k}
+  }
+  return x;
+}
+/* Listen je Dienst, Art und Genre, seitenweise zu 20 Titeln */
+const ST={};
+let tiefe=1,lauf=0,laedt=false,auswahlKey="";
+function stroeme(){
+  const a=$("#art").value,g=$("#genre").value,l=[];
+  for(const d of dienst?[dienst]:DIENSTE)for(const art of ["movie","tv"]){
+    if(a&&(a==="Film")!==(art==="movie"))continue;
+    if(g&&!GNR[g][art==="movie"?0:1])continue;
+    l.push(strom(d,art,g));
+  }
+  return l;
+}
+const strom=(d,art,g)=>ST[d+art+g]??={d,art,g,seite:0,max:1,gesamt:0};
+async function fuelle(s,bis){
+  if(s.laeuft)await s.laeuft.catch(()=>{});   // läuft schon
+  if(s.seite>=bis||s.seite>=s.max)return;
+  return s.laeuft=(async()=>{
+    while(s.seite<Math.min(bis,s.max)){
+      const p={watch_region:"DE",with_watch_providers:anbieterNr[s.art][s.d].join("|"),with_watch_monetization_types:"flatrate|free|ads",sort_by:"popularity.desc",page:s.seite+1};
+      if(!anbieterNr[s.art][s.d].length){s.max=0;return}
+      if(s.g){p.with_genres=GNR[s.g][s.art==="movie"?0:1];if(s.g==="Anime")p.with_original_language="ja"}
+      const r=await titelliste("discover/"+s.art,p);
+      s.seite++;s.max=Math.min(r.total_pages,500);s.gesamt=r.total_results;r.results.forEach(v=>aufnehmen(v,s.art,s.d));
+    }
+  })();
+}
+async function nachladen(){
+  if(!verbunden)return;
+  const key=[dienst,$("#art").value,$("#genre").value,liste].join("|");
+  if(key!==auswahlKey){auswahlKey=key;tiefe=1}
+  const n=tiefe*(liste==="dienst"&&!dienst&&!$("#genre").value?1:2),l=stroeme().filter(s=>s.seite<n&&s.seite<s.max);
+  if(!l.length)return;
+  const ich=++lauf;laedt=true;stand();
+  try{await Promise.all(l.map(s=>fuelle(s,n)));stoerung=""}catch(e){stoerung=meldung(e)}
+  if(ich===lauf){laedt=false;zeigeAlle()}
+}
+const meldung=e=>(console.error(e),e.status)===401?"TMDB nimmt den Schlüssel nicht mehr an. Trage ihn unten auf der Seite neu ein.":e.status===429?"TMDB ist gerade überlastet. Versuche es in einer Minute noch einmal.":"TMDB ist gerade nicht erreichbar. Prüfe deine Internetverbindung.";
+/* Suche im ganzen TMDB-Bestand: Titel, dazu Filme und Serien der gefundenen Person */
+let such={q:"",ids:[],laeuft:false},suchUhr=0;
+function sucheStarten(){
+  clearTimeout(suchUhr);
+  const q=$("#suche").value.trim();
+  if(!verbunden||q.length<2){such={q:"",ids:[],laeuft:false};return}
+  if(such.q===q)return;
+  such={q,ids:[],laeuft:true};const meine=such;
+  suchUhr=setTimeout(async()=>{
+    try{
+      const klein=q.toLowerCase(),gen=klein.length>3&&Object.keys(GNR).find(n=>n.toLowerCase().startsWith(klein));
+      const [r]=await Promise.all([titelliste("search/multi",{query:q}),
+        gen?Promise.all(DIENSTE.flatMap(d=>["movie","tv"].filter(a=>GNR[gen][a==="movie"?0:1]).map(a=>fuelle(strom(d,a,gen),1)))):null]);
+      const l=r.results.filter(v=>v.media_type!=="person").map(v=>aufnehmen(v,v.media_type));
+      const person=r.results.find(v=>v.media_type==="person"&&v.name.toLowerCase().includes(klein)&&klein.length>3);
+      if(person){
+        const c=await titelliste(`person/${person.id}/combined_credits`),name=txt(person.name);
+        const w=[...c.cast.filter(v=>!/^(self|selbst|himself|herself)/i.test(v.character||"")),...c.crew.filter(v=>v.job==="Director"||v.job==="Creator")].sort((a,b)=>b.vote_count-a.vote_count);
+        for(const v of w.slice(0,30)){const x=aufnehmen(v,v.media_type);if(!l.includes(x))l.push(x);if(!x.c.includes(name)&&!x.r.includes(name))x.c=[...x.c,name]}
+      }
+      await Promise.all(l.filter(x=>!x.geprueft).map(async x=>setzeAnbieter(x,await tmdb(pfad(x)+"/watch/providers"))));
+      if(meine!==such)return;
+      such.ids=l.map(x=>x.id);stoerung="";
+    }catch(e){if(meine===such)stoerung=meldung(e)}
+    if(meine===such){such.laeuft=false;zeigeAlle()}
+  },400);
+}
+const pfad=x=>(x.tm[0]==="m"?"movie/":"tv/")+x.tm.slice(1);
+// Staffeln, Jahre und Laufzeit
+function umfang(x,r){
+  if(x.tm[0]==="m")x.m=r.runtime||0;
+  else{
+    x.st=r.number_of_seasons||1;x.fo=r.number_of_episodes||1;x.m=r.episode_run_time?.[0]||r.last_episode_to_air?.runtime||0;
+    const von=(r.first_air_date||"").slice(0,4),bis=(r.last_air_date||"").slice(0,4);
+    if(von)x.j=/^(Ended|Canceled)$/.test(r.status)?(von===bis||!bis?von:von+"–"+bis):"seit "+von;
+  }
+}
+/* Alle Angaben zu einem Titel: Darsteller mit Foto, Filmbilder, Laufzeit, Anbieter, Teile, Direktlinks */
+async function laden(x){
+  if(x.voll)return;
+  const film=x.tm[0]==="m",leute=film?"credits":"aggregate_credits";
+  const r=await tmdb(pfad(x),{append_to_response:leute+",images,videos,watch/providers",include_image_language:"null,de,en",include_video_language:"de,en"});
+  const eigen=T.includes(x);
+  if(r.poster_path)x.p=r.poster_path;if(r.backdrop_path)x.b=r.backdrop_path;
+  if(!eigen)umfang(x,r);
+  if(!eigen){
+    x.g=Object.keys(GNR).filter(n=>String(GNR[n][film?0:1]).split("|").some(i=>r.genres.some(g=>g.id===+i))&&(n!=="Anime"||r.original_language==="ja"));
+    x.r=txt((film?r.credits.crew.filter(p=>p.job==="Director"):r.created_by).map(p=>p.name).join(", "));
+    x.h=txt(r.overview);
+    if(!x.h){const en=await tmdb(pfad(x),{language:"en-US"});x.h=txt(en.overview);x.englisch=!!x.h}
+  }
+  const cast=(r[leute]?.cast||[]).map(p=>({n:txt(p.name),als:txt((p.character||p.roles?.map(q=>q.character).filter(Boolean)[0]||"").replace(/\s*\(voice\)/i,"")),foto:p.profile_path}));
+  if(cast.length){x.leute=cast;x.c=cast.map(p=>p.n)}
+  // Bilder ohne Schrift zuerst, dann nach Bewertung auffüllen
+  const b=r.images?.backdrops||[];x.bilder=[...b.filter(v=>!v.iso_639_1),...b.filter(v=>v.iso_639_1)].slice(0,15).map(v=>v.file_path);
+  x.hulu=!film&&(r.networks||[]).some(n=>n.name==="Hulu")||x.d0==="Disney+"&&x.k==="Hulu";
+  setzeAnbieter(x,r["watch/providers"]);
+  x.trailer=trailerWahl(r.videos);
+  if(!x.trailer.length)x.trailer=trailerWahl(await tmdb(pfad(x)+"/videos",{language:"en-US"}).catch(()=>null));
+  if(!x.trailer.length&&!film)x.trailer=trailerWahl(await tmdb(pfad(x)+"/season/1/videos",{include_video_language:"de,en"}).catch(()=>null));
+  x.voll=true;
+  await Promise.all([r.belongs_to_collection?reiheLaden(x,r.belongs_to_collection.id):null,direktlinks(x),farbe(x)].map(p=>p?.catch?.(()=>{})));
+  if(bekannt(x.id)){behalten();zeigeMeine();zeigeMerk();zeigeWechsel()}
+}
+// Deutsche Trailer zuerst, dann englische; Teaser nur als Ersatz
+function trailerWahl(v){
+  const wert=t=>(t.type==="Trailer"?0:4)+(t.iso_639_1==="de"?0:2)+(t.official?0:1);
+  return (v?.results||[]).filter(t=>t.site==="YouTube"&&/^(Trailer|Teaser)$/.test(t.type)&&/^[\w-]{6,20}$/.test(t.key)).sort((a,b)=>wert(a)-wert(b)).slice(0,4).map(t=>t.key);
+}
+async function reiheLaden(x,nr){
+  const r=await titelliste("collection/"+nr),l=r.parts.filter(p=>p.title).sort((a,b)=>(a.release_date||"9999").localeCompare(b.release_date||"9999")).slice(0,30).map(p=>aufnehmen(p,"movie"));
+  if(l.length<2)return;
+  await Promise.all(l.filter(y=>!y.geprueft).map(async y=>setzeAnbieter(y,await tmdb(pfad(y)+"/watch/providers"))));
+  x.reihe={n:fremd(r.name)?"":txt(r.name),l:l.map((y,i)=>({id:y.id,w:"Teil "+(i+1)}))};
+}
+// Direkte Titelseiten der Dienste stehen bei Wikidata. Prime-Nummern dort gelten nur in den USA, deshalb fehlen sie hier.
+async function direktlinks(x){
+  const q=`SELECT ?p ?v WHERE{?i wdt:${x.tm[0]==="m"?"P4947":"P4983"} "${x.tm.slice(1)}";?p ?v. VALUES ?p{wdt:P1874 wdt:P7595 wdt:P7596 wdt:P9586 wdt:P9751 wdt:P11330}}`;
+  const r=await fetch("https://query.wikidata.org/sparql?format=json&query="+encodeURIComponent(q),{signal:AbortSignal.timeout(6000)});
+  if(!r.ok)return;
+  const bau={P1874:["Netflix",NF],P7595:["Disney+","https://www.disneyplus.com/movies/wd/"],P7596:["Disney+","https://www.disneyplus.com/series/wp/"],P9586:["Apple TV",AT+"movie/"],P9751:["Apple TV",AT+"show/"],P11330:["Crunchyroll",CR]};
+  x.links={};
+  for(const v of (await r.json()).results.bindings){const [d,a]=bau[v.p.value.split("/").pop()]||[];if(d)x.links[d]??=a+encodeURIComponent(v.v.value)}
+}
+const klar=s=>{const t=document.createElement("textarea");t.innerHTML=s;return t.value};
+function linkZu(x,d){
+  const q=encodeURIComponent(klar(x.t));
+  if(LINKS[x.id]&&d===x.d0)return {u:LINKS[x.id],direkt:true};
+  if(x.links?.[d])return {u:x.links[d],direkt:true};
+  return {u:{Netflix:"https://www.netflix.com/search?q="+q,"Disney+":"https://www.disneyplus.com/de-de/browse/search?q="+q,"Apple TV":"https://tv.apple.com/de/search?term="+q,Crunchyroll:"https://www.crunchyroll.com/de/search?q="+q}[d]||`https://www.amazon.de/s?k=${q}&i=instant-video`,direkt:false};
+}
+// Grundfarbe des Plakats für den Buchrücken
+async function farbe(x){
+  if(!x.p||T.includes(x))return;
+  const i=new Image();i.crossOrigin="anonymous";i.src=IMG+"w92"+x.p;await i.decode();
+  const c=document.createElement("canvas");c.width=c.height=12;const z=c.getContext("2d");z.drawImage(i,0,0,12,12);
+  const p=z.getImageData(0,0,12,12).data,s=[0,0,0];let g=0;
+  for(let n=0;n<p.length;n+=4){const w=1+Math.max(p[n],p[n+1],p[n+2])-Math.min(p[n],p[n+1],p[n+2]);g+=w;for(let k=0;k<3;k++)s[k]+=p[n+k]*w}
+  x.f=["#"+s.map(v=>Math.round(v/g).toString(16).padStart(2,"0")).join(""),x.f[1]];
+}
+/* ---------- Trailer im Kopf der Titelinfo ---------- */
+const EINST={trailer:!matchMedia("(prefers-reduced-motion:reduce)").matches,ton:false,...lies("-einstellungen",{})};
+let trUhr=0,trRahmen=null,trListe=[],trTonZeit=0,trLaeuft=false;
+const kannEinbetten=location.protocol!=="file:";   // YouTube spielt in direkt geöffneten Dateien nicht ab
+const tr=(func,...args)=>trRahmen?.contentWindow?.postMessage(JSON.stringify({event:"command",func,args}),"*");
+function trailerAus(){
+  clearTimeout(trUhr);trRahmen=null;trLaeuft=false;
+  document.querySelector(".trailer")?.remove();document.querySelector(".banner")?.classList.remove("spielt");
+}
+function trailerPlanen(x,seit){
+  trailerAus();
+  if(!x.trailer?.length)return;
+  $("#dkopf .banner").insertAdjacentHTML("beforeend",kannEinbetten?`<button class="knopf zweit trstart" data-trailer="start">Trailer abspielen</button>`:`<a class="knopf zweit trstart" href="https://www.youtube.com/watch?v=${x.trailer[0]}" target="_blank" rel="noopener">Trailer bei YouTube</a>`);
+  if(EINST.trailer&&kannEinbetten)trUhr=setTimeout(()=>{
+    // Nicht starten, wenn schon weitergelesen wird oder etwas anderes offen ist
+    if($("#dialog").open&&$("#dialog").scrollTop<200&&!$("#schau").open&&!$("#player").open&&!document.hidden)trailerStart(x);
+  },Math.max(0,3000-(Date.now()-seit)));
+}
+function trailerStart(x,liste=x.trailer){
+  trailerAus();trListe=liste.slice(1);
+  $("#dkopf .banner").insertAdjacentHTML("beforeend",`<div class="trailer"><iframe title="Trailer: ${x.t}" allow="autoplay; fullscreen; encrypted-media" referrerpolicy="strict-origin-when-cross-origin" src="https://www.youtube-nocookie.com/embed/${liste[0]}?autoplay=1&mute=1&controls=0&playsinline=1&rel=0&iv_load_policy=3&disablekb=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}"></iframe>
+    <div><button data-trailer="ton">${EINST.ton?"Ton aus":"Ton an"}</button><button data-trailer="gross">Vollbild</button><button data-trailer="stopp">Beenden</button></div></div>`);
+  const f=trRahmen=document.querySelector(".trailer iframe");
+  f.addEventListener("load",()=>{f.contentWindow.postMessage(JSON.stringify({event:"listening",id:1}),"*");["onStateChange","onError"].forEach(n=>tr("addEventListener",n))});
+  trUhr=setTimeout(()=>trailerWeiter(),9000);   // startet er nicht, nächsten versuchen
+}
+function trailerWeiter(){
+  const x=titel($("#dialog").dataset.id),l=trListe;trailerAus();
+  if(l.length&&$("#dialog").open)trailerStart(x,l);
+}
+function tonStellen(an){EINST.ton=an;merke("-einstellungen",EINST);const b=document.querySelector("[data-trailer=ton]");if(b)b.textContent=an?"Ton aus":"Ton an"}
+addEventListener("message",ev=>{
+  if(!trRahmen||ev.source!==trRahmen.contentWindow)return;
+  let d;try{d=JSON.parse(ev.data)}catch(e){return}
+  if(d.event==="onError")return trailerWeiter();
+  const z=d.event==="onStateChange"?d.info:d.info?.playerState;
+  if(z===1){
+    if(!trLaeuft){
+      trLaeuft=true;clearTimeout(trUhr);trRahmen.closest(".banner").classList.add("spielt");
+      if(EINST.ton){trTonZeit=Date.now();tr("unMute");tr("setVolume",70)}
+    }
+  }else if(z===2&&trTonZeit&&Date.now()-trTonZeit<2000){trTonZeit=0;tr("mute");tr("playVideo");const b=document.querySelector("[data-trailer=ton]");if(b)b.textContent="Ton an"}   // Browser erlaubt noch keinen Ton
+  else if(z===0){if(document.fullscreenElement)document.exitFullscreen();trailerAus()}
+});
+document.addEventListener("visibilitychange",()=>{if(trLaeuft)tr(document.hidden?"pauseVideo":"playVideo")});
+$("#dialog").addEventListener("close",()=>{if(!$("#dialog").open)trailerAus()});
+function einstellungen(){
+  const d=$("#einstellungen"),schalter=(k,t,h)=>`<label class="schalter"><span><strong>${t}</strong><small>${h}</small></span><input type="checkbox" role="switch" data-einst="${k}" ${EINST[k]?"checked":""}></label>`;
+  d.innerHTML=`<h2 id="etitel">Einstellungen</h2>
+   ${schalter("trailer","Trailer automatisch abspielen","Startet 3 Sekunden, nachdem du einen Titel geöffnet hast. Dabei wird eine Verbindung zu YouTube aufgebaut.")}
+   ${schalter("ton","Trailer mit Ton","Ausgeschaltet laufen Trailer stumm, den Ton kannst du dann einzeln anschalten.")}
+   <div class="schalter"><span><strong>Filmdatenbank TMDB</strong><small>${schluessel?(verbunden?"Verbunden":"Schlüssel eingetragen, zurzeit keine Verbindung"):"Nicht verbunden. Ohne TMDB gibt es keine Trailer."}</small></span><button class="knopf zweit" data-verbinden="1">${schluessel?"Ändern":"Verbinden"}</button></div>
+   <div class="schalter"><span><strong>Geräte abgleichen</strong><small id="gstand">${Abgleich.text()}</small></span><button class="knopf zweit" data-geraete="1">${Abgleich.cfg?"Ansehen":"Einrichten"}</button></div>
+   ${APP_VER?`<p style="color:var(--leise);font-size:13px;margin:14px 0">Fassung ${APP_VER}</p>`:""}
+   <button class="zu" aria-label="Schließen">×</button>`;
+  d.showModal();
+}
+document.addEventListener("change",ev=>{const k=ev.target.dataset?.einst;if(k){EINST[k]=ev.target.checked;merke("-einstellungen",EINST)}});
+/* Verbinden */
+async function verbinden(){
+  const [f,s]=await Promise.all(["movie","tv"].map(a=>tmdb("watch/providers/"+a,{watch_region:"DE"})));
+  anbieterNr={movie:{},tv:{}};
+  for(const [a,r] of [["movie",f],["tv",s]]){for(const d of DIENSTE)anbieterNr[a][d]=[];for(const p of r.results){const w=dienstVon(p);if(w)anbieterNr[a][w.d].push(p.provider_id)}}
+  verbunden=true;stoerung="";
+  genreAuswahl();stand();zeigeAlle();
+  // Plakate und Anbieter der festen Titel, eine Woche lang gemerkt
+  const alt=lies("-bilder",{}),jetzt=Date.now();
+  await Promise.all(T.map(async x=>{
+    if(alt[x.id]?.ts>jetzt-6048e5)return;
+    const r=await tmdb(pfad(x),{append_to_response:"watch/providers"});
+    x.p=r.poster_path;x.b=r.backdrop_path;x.hulu=x.k==="Hulu";setzeAnbieter(x,r["watch/providers"]);
+    alt[x.id]={p:x.p,b:x.b,wo:x.wo,d:x.d,k:x.k,leihen:x.leihen,kaufen:x.kaufen,geprueft:true,ts:jetzt};
+  })).catch(()=>{});
+  merke("-bilder",alt);zeigeAlle();zeigeMeine();
+}
+async function starten(){
+  stand();
+  if(!schluessel)return;
+  try{await verbinden()}catch(e){stoerung=meldung(e);zeigeAlle();return}
+  auffrischen();
+}
+function stand(){
+  $("#einladung").hidden=!!schluessel;
+  $("#quelle").textContent=schluessel?"TMDB-Schlüssel ändern":"TMDB verbinden";
+  $("#fusstext").textContent=schluessel?"Angaben und Anbieter gelten für Deutschland und können sich kurzfristig ändern.":"Vorschau mit 27 Beispieltiteln und Platzhaltern. Mit TMDB kommen echte Plakate, Fotos und der ganze Katalog deiner Dienste dazu.";
+  $("#mehrladen").disabled=laedt;$("#mehrladen").textContent=laedt?"Lade weitere Titel …":"Mehr laden";
+}
+function schluesselDialog(){
+  const d=$("#verbinden");$("#einstellungen").close();
+  d.innerHTML=`<form id="vform"><h2 id="vtitel">Mit TMDB verbinden</h2>
+   <p>TMDB ist die Filmdatenbank, aus der Plakate, Fotos und Angaben kommen. Für private Nutzung ist sie kostenlos.</p>
+   <ol><li>Lege auf <a href="https://www.themoviedb.org/signup" target="_blank" rel="noopener">themoviedb.org</a> ein Konto an und melde dich an.</li>
+   <li>Öffne <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">Einstellungen, API</a> und beantrage dort einen Schlüssel für private Nutzung.</li>
+   <li>Kopiere den langen „API-Lesezugriffstoken“ und füge ihn hier ein.</li></ol>
+   <label for="vkey">Dein Schlüssel</label><input id="vkey" type="password" autocomplete="off" spellcheck="false" required>
+   <p id="vinfo" role="status">Er wird in diesem Browser gespeichert und an TMDB geschickt. Hast du Geräte verbunden, liegt er auch in deinem Google Drive.</p>
+   <div><button class="knopf" type="submit">Verbinden</button>${schluessel?`<button class="knopf zweit" type="button" data-trennen="1">Verbindung entfernen</button>`:""}</div></form><button class="zu" aria-label="Schließen">×</button>`;
+  d.showModal();$("#vkey").focus();
+}
+document.addEventListener("submit",async ev=>{
+  if(ev.target.id!=="vform")return;
+  ev.preventDefault();
+  const k=$("#vkey").value.trim().replace(/^Bearer\s+/i,""),i=$("#vinfo"),b=ev.target.querySelector("[type=submit]");
+  b.disabled=true;i.className="";i.textContent="Schlüssel wird geprüft …";
+  try{
+    await tmdb("configuration",{},k);
+    schluessel=k;merke("-tmdb",k);Abgleich.geaendert();for(const s in ST)delete ST[s];auswahlKey="";
+    $("#verbinden").close();starten();
+  }catch(e){i.className="fehler";i.textContent=e.status===401?"TMDB kennt diesen Schlüssel nicht. Kopiere ihn noch einmal vollständig.":e.status?"TMDB antwortet gerade nicht richtig. Versuche es gleich noch einmal.":"Keine Verbindung zu TMDB. Prüfe dein Internet und versuche es noch einmal.";b.disabled=false}
+});
+// Lädt ein Bild nicht, erscheint wieder das gezeichnete Ersatzmotiv oder die Initialen
+document.addEventListener("error",ev=>{const i=ev.target;if(i.tagName!=="IMG")return;i.closest(".echt")?.classList.remove("echt");i.remove()},true);
+// Direkte Seiten der Titel bei den Diensten (geprüft am 26.12.2026)
+const NF="https://www.netflix.com/title/",PV="https://www.amazon.de/gp/video/detail/",DP="https://www.disneyplus.com/de-de/browse/entity-",AT="https://tv.apple.com/de/",CR="https://www.crunchyroll.com/de/series/";
+const LINKS={dark:NF+"80100172",stranger:NF+"80057281",westen:NF+"81260280",glass:NF+"81458416",gambit:NF+"80234304",knives:NF+"81037684",wakeup:NF+"81458424",
+ boys:PV+"B0H4SPMRJF",fallout:PV+"B0CJPCFQ15",fleabag:PV+"B0H37V9N1W",saltburn:PV+"B0CGJ55DNL",dune1:PV+"B0BZ3K3Q6Z",dune2:PV+"B0CWPNGDDT",halo:PV+"B0CLVTWLP6",chernobyl:PV+"B0FGH8QSLQ",lastofus:PV+"B0GW188R3Z",
+ andor:DP+"faba988a-a9f5-45f2-a074-0775a7d6f67a",encanto:DP+"328b0ec7-6e50-4ead-aa7f-c8bb92e6f08a",walle:DP+"280395a4-d5ef-4dd0-bd09-d91c31593d3d",shogun:DP+"5422a5f9-e4f1-475e-9217-65e8249388d0",prey:DP+"55349764-323e-4d0e-898f-a4c12c9bf615",
+ severance:AT+"show/severance/umc.cmc.1srk2goyh2q2zdxcx605w8vtx",killers:AT+"movie/killers-of-the-flower-moon/umc.cmc.5x1fg9vferlfeutzpq6rra1zf",wolf:AT+"movie/wolfwalkers/umc.cmc.amuoq00hqelfi98j0gvg641x",
+ frieren:CR+"GG5H5XQX4",bebop:CR+"GYVNXMVP6",jjk0:CR+"GMTE00194450/jujutsu-kaisen-0"};
+const ziel=w=>w.d==="Prime-Zusatzkanäle"?"Prime Video":w.d;
+let startUhr=0;
+function abspielen(id,bei=0){
+  trailerAus();
+  const x=titel(id),d=$("#player"),w=x.wo[bei]||x.wo[0];
+  d.dataset.id=id;d.dataset.bei=bei;
+  d.innerHTML=`<div class="buehne" aria-hidden="true"><div class="box"><div class="schale"></div>
+    <div class="disc"><div class="scheibe${x.b?" echt":""}">${x.b?foto(x.b,"w780",false):""}${bild(x)}<small>DVD</small><b>${x.t}</b></div></div>
+    <div class="deckel">${cover(x)}<div class="innen"></div></div></div></div>
+   <div class="ansage" aria-live="polite"><p id="ansage">${x.t} wird bei ${ziel(w)} ${linkZu(x,w.d).direkt?"geöffnet":"gesucht"}</p><small>${w.d==="Prime-Zusatzkanäle"?(w.k?`Dafür brauchst du den Zusatzkanal ${w.k}.`:"Dafür brauchst du einen Zusatzkanal."):""}</small>
+    <div><button class="knopf" data-jetzt="1">Sofort öffnen</button><button class="knopf zweit" data-zurueck="1">Abbrechen</button></div></div>`;
+  clearTimeout(startUhr);
+  d.showModal();
+  // Unter 5 Sekunden bleiben: danach blockieren Browser das neue Fenster
+  startUhr=setTimeout(weiterleiten,matchMedia("(prefers-reduced-motion:reduce)").matches?600:3500);
+}
+function weiterleiten(){
+  clearTimeout(startUhr);
+  const d=$("#player"),x=titel(d.dataset.id),v=x.wo[d.dataset.bei]||x.wo[0],u=linkZu(x,v.d).u,w=window.open(u,"_blank");
+  if(w)w.opener=null;
+  d.querySelector(".ansage").innerHTML=`<p id="ansage">${w?`${ziel(v)} ist in einem neuen Tab geöffnet`:"Dein Browser hat das neue Fenster blockiert"}</p><small>${w?"Viel Spaß beim Anschauen!":"Mit dem Knopf kommst du trotzdem hin."}</small>
+    <div><a class="knopf${w?" zweit":""}" href="${u}" target="_blank" rel="noopener">${w?"Noch einmal öffnen":`Zu ${ziel(v)}`}</a><button class="knopf zweit" data-zurueck="1">Zurück zur Bibliothek</button></div>`;
+}
+$("#player").addEventListener("close",()=>{if($("#player").open)return;clearTimeout(startUhr);$("#player").innerHTML=""});
+const BILDER=12;
+// Platzhalter für Szenenbilder: wechselnde Ausschnitte aus dem Cover-Motiv
+const szene=(x,i)=>{const w=[200,120,90,150,70,110,180,80,130,100,160,95][i],h=w*9/16,px=(200-w)*((i*37%100)/100),py=20+(190-h)*((i*61%100)/100);
+  return `<svg viewBox="${px} ${py} ${w} ${h}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="200" height="300" fill="${x.f[0]}"/>${x.s}</svg>`};
+function teile(x){
+  const fest=REIHEN.find(r=>r.l.some(p=>p.id===x.id)),r=x.reihe?{n:x.reihe.n,l:[...x.reihe.l,...(fest?.l||[]).filter(p=>!p.id&&p.i.startsWith("Serie"))]}:fest;
+  if(!r)return "";
+  const meine=x.wo.map(w=>w.d==="Prime-Zusatzkanäle"?ortEins(w):w.d),gleich=d=>d.find(n=>meine.includes(n));
+  const und=l=>l.length>1?l.slice(0,-1).join(", ")+" und "+l.at(-1):l[0];
+  return `<h3>Weitere Teile<small>${r.n}</small></h3><ol class="teile">${r.l.map(p=>{
+    const y=p.id&&titel(p.id),d=y&&(y.geprueft||!p.d)?y.wo.map(w=>w.d==="Prime-Zusatzkanäle"?ortEins(w):w.d):p.d,hier=p.id===x.id;
+    const wo=hier?["","Diesen Titel siehst du gerade"]:p.kino?["anders",p.kino]:!d?["offen","Anbieter noch nicht geprüft"]:!d.length?["offen",y.datum>heute()?"Erscheint am "+y.datum.split("-").reverse().join("."):"Zurzeit bei keinem deiner Dienste"]
+      :gleich(d)?["","Auch bei "+gleich(d)]:["anders",x.wo.length?`Nicht bei ${x.d==="Prime-Zusatzkanäle"?ortEins(x.wo[0]):x.d}, sondern bei ${und(d)}`:"Bei "+und(d)];
+    const inhalt=`<span>${p.w}</span><div><strong>${y?y.t:p.t}</strong><small>${y?y.a+", "+y.j:p.i}${p.id&&ges[p.id]?", gesehen":""}</small></div><em class="${wo[0]}">${wo[1]}</em>`;
+    return `<li>${y&&!hier?`<button class="teil" data-teil="${p.id}">${inhalt}</button>`:`<div class="teil">${inhalt}</div>`}</li>`}).join("")}</ol>`;
+}
+let bildNr=0;
+function zeigeBild(n){
+  trailerAus();
+  const x=titel($("#dialog").dataset.id),d=$("#schau");const zahl=x.bilder?.length||BILDER;bildNr=(n+zahl)%zahl;
+  d.innerHTML=`<div class="szene">${x.bilder?.length?foto(x.bilder[bildNr],"w1280",false):szene(x,bildNr)}</div><div><button class="pfeil" data-weiter="-1" aria-label="Vorheriges Bild">‹</button><output>${bildNr+1} von ${zahl}</output><button class="pfeil" data-weiter="1" aria-label="Nächstes Bild">›</button></div><button class="zu" aria-label="Schließen">×</button>`;
+  if(!d.open)d.showModal();
+}
+$("#schau").addEventListener("keydown",e=>{const w={ArrowLeft:-1,ArrowRight:1}[e.key];if(w){e.preventDefault();zeigeBild(bildNr+w)}});
+const kopf=x=>`<div class="banner${x.b?" echt":""}">${x.b?foto(x.b,"w1280",false):""}${bild(x)}<h2 id="dtitel">${x.t}</h2><p>${x.a}, ${x.j} · ${x.g.join(", ")}</p></div>
+   <div class="detail"><div><h3>Geschichte</h3><p>${x.h||(verbunden&&!x.voll?"Lade Angaben …":"Keine Beschreibung vorhanden.")}</p>${x.englisch?`<p style="color:var(--leise);margin-top:8px">Eine deutsche Beschreibung gibt es bei TMDB noch nicht, deshalb steht hier die englische.</p>`:""}</div>
+   <dl><div><dt>Laufzeit</dt><dd>${x.fo?`${staffeln(x)}, ${x.fo===1?"1 Folge":x.fo+" Folgen"}${x.m?`, je ca. ${x.m} Min.<br>Insgesamt etwa ${Math.max(1,Math.round(minuten(x)/60))} Std.`:""}`:x.m?std(x.m):"Nicht bekannt"}</dd></div>
+   ${x.r?`<div><dt>${x.a==="Serie"?"Serienmacher":"Regie"}</dt><dd>${x.r}</dd></div>`:""}<div><dt>Zu sehen bei</dt><dd>${ort(x)}</dd></div>${x.wo.filter((w,i)=>x.wo.findIndex(v=>ziel(v)===ziel(w))===i).map((w,i)=>`<button class="knopf ansehen${i?" zweit auch":""}" data-ansehen="${x.id}" data-bei="${x.wo.indexOf(w)}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.500v13l11-6.500z"/></svg>${i?"Auch bei":"Bei"} ${ziel(w)} ${linkZu(x,w.d).direkt?"ansehen":"suchen"}</button>`).join("")}
+   ${[["Leihen","leihen"],["Kaufen","kaufen"]].map(([t,k])=>x[k]?.length?`<div><dt>${t} bei</dt><dd>${x[k].join(", ")}</dd></div>`:"").join("")}
+   ${x.leihen?.length||x.kaufen?.length?`<a class="knopf zweit angebote" href="https://www.themoviedb.org/${pfad(x)}/watch?locale=DE" target="_blank" rel="noopener">Angebote ansehen</a>`:x.geprueft&&!x.wo.length?`<div><dt>Leihen oder kaufen</dt><dd>Zurzeit nicht angeboten</dd></div>`:""}</dl></div>`;
+const mehr=x=>`<div class="mehrinfo">
+     ${x.bilder?.length?`<h3>Bilder<small>${x.bilder.length}</small></h3>
+     <div class="bilder">${x.bilder.map((b,i)=>`<button class="szene" data-bild="${i}" aria-label="Bild ${i+1} groß ansehen">${foto(b,"w300")}</button>`).join("")}</div>`
+     :x.s&&!x.voll?`<h3>Bilder<small>${BILDER} Platzhalter</small></h3>
+     <div class="bilder">${Array.from({length:BILDER},(_,i)=>`<button class="szene" data-bild="${i}" aria-label="Bild ${i+1} groß ansehen">${szene(x,i)}</button>`).join("")}</div>`:""}
+     ${teile(x)}
+     ${x.c.length?`<h3>${x.g.includes("Anime")?"Stimmen (Original)":"Besetzung"}${x.leute?`<small>${x.leute.length}</small>`:""}</h3>`:""}
+     <ul class="leute">${(x.leute||x.c.map(n=>({n}))).map(p=>`<li><span aria-hidden="true">${p.n.split(" ").map(w=>w[0]).filter((_,i,a)=>!i||i===a.length-1).join("")}${p.foto?foto(p.foto,"w185"):""}</span>${p.n}${p.als?`<small>${p.als}</small>`:""}</li>`).join("")}</ul></div>`;
+const eigenes=id=>{const e=ges[id];return `<div class="eigen">${viele()?namen(id,"ges","Gesehen von")+namen(id,"merk","Merkliste von"):""}${e?`<label>Gesehen am <input type="date" id="am" value="${e.am||""}" max="${heute()}"></label>
+     <div class="bewertung">${sterne(id,e.sterne||0)}<output>${NOTEN[e.sterne||0]}</output></div>
+     <label class="meinung">Meine Meinung<textarea id="notiz" maxlength="1000" placeholder="Was hat dir gefallen, was nicht?"></textarea></label>
+     <button class="knopf zweit herz" data-herz="${id}" aria-pressed="${!!e.herz}" style="margin-left:0">${herz}Liebling</button>
+     ${viele()?"":`<button class="knopf zweit" data-haken="${id}">Aus Bibliothek entfernen</button>`}`
+     :viele()?"":`<button class="knopf" data-haken="${id}">Als gesehen speichern</button><button class="knopf zweit" data-merk="${id}" aria-pressed="${!!M[B.aktiv][id]}" style="margin-left:0">${M[B.aktiv][id]?"Von der Merkliste nehmen":"Auf die Merkliste"}</button>`}
+     ${viele()?B.liste.filter(b=>b.id!==B.aktiv&&D[b.id][id]&&(D[b.id][id].sterne||D[b.id][id].notiz||D[b.id][id].herz)).map(b=>`<p class="andere">${punkt(b.id)}<span><strong>${txt(b.name)}</strong>${D[b.id][id].herz?" ♥\uFE0E":""} ${festSterne(D[b.id][id].sterne||0)}${D[b.id][id].notiz?`<br>${txt(D[b.id][id].notiz)}`:""}</span></p>`).join(""):""}</div>`};
+// Für jeden Benutzer ein Schalter, dazu einer für alle zusammen
+const namen=(id,art,text)=>{const S=art==="ges"?D:M,w=werHat(S,id);return `<div class="namen" role="group" aria-label="${text}"><span>${text}</span>${B.liste.map(b=>`<button data-person="${b.id}" data-art="${art}" aria-pressed="${w.includes(b.id)}" style="--p:${farbeVon(b.id)}">${w.includes(b.id)?"✓ ":""}${txt(b.name)}</button>`).join("")}${w.length<B.liste.length?`<button data-person="*" data-art="${art}">${B.liste.length===2?"Beide":"Alle"}</button>`:""}</div>`};
+function detail(id){
+  const x=titel(id),e=ges[id];
+  if($("#dialog").open&&$("#dialog").dataset.id===id){
+    $("#dialog .eigen").outerHTML=eigenes(id);if(e)$("#notiz").value=e.notiz||"";return;
+  }
+  trailerAus();const seit=Date.now();
+  $("#dialog").dataset.id=id;
+  $("#dialog").innerHTML=`<div id="dkopf">${kopf(x)}</div>
+   ${eigenes(id)}
+   <div id="dmehr">${mehr(x)}</div>
+   <button class="zu" aria-label="Schließen">×</button>`;
+  if(e)$("#notiz").value=e.notiz||"";
+  if(verbunden&&!x.voll)laden(x).catch(e=>{x.fehler=meldung(e)}).then(()=>{
+    // Nur Kopf und Zusatzangaben erneuern, damit eine angefangene Meinung stehen bleibt
+    if($("#dialog").dataset.id!==id||!$("#dialog").open)return;
+    $("#dkopf").innerHTML=kopf(x);trailerPlanen(x,seit);$("#dmehr").innerHTML=mehr(x)+(x.fehler&&!x.voll?`<p class="stoerung" style="margin:0 36px 28px">${x.fehler}</p>`:"");
+  });
+  else trailerPlanen(x,seit);
+  if(!$("#dialog").open)$("#dialog").showModal(),$("#dialog .zu").focus();
+}
+const entfernt={};
+function umschalten(id,u=B.aktiv){
+  const S=D[u];
+  // Entferntes bleibt bis zum Schließen der Seite im Gedächtnis: erneut antippen holt Sterne und Meinung zurück
+  if(S[id]){entfernt[u+id]=S[id];delete S[id]}
+  else{S[id]=entfernt[u+id]||{am:heute(),sterne:0};delete M[u][id]}   // gesehen heißt: nicht mehr vorgemerkt
+  speichern();behalten();zeichne();
+  const x=titel(id);if(S[id]&&verbunden&&!x.voll)laden(x).catch(()=>{});   // Laufzeit und Angaben für das Regal nachholen
+}
+
+document.addEventListener("click",ev=>{
+  const b=ev.target.closest("button"),dlg=$("#dialog");
+  if(ev.target===dlg||ev.target===$("#schau")||ev.target===$("#verbinden")||ev.target===$("#einstellungen")||ev.target===$("#bdialog")||ev.target===$("#geraete")){ev.target.close();return}
+  if(!b)return;
+  const s=b.dataset;
+  if(s.ansicht){ansicht=s.ansicht;zeichne();scrollTo(0,0)}
+  else if(s.auf){
+    // Ohne Maus (Handy, Tablet): beim Antippen erst die Hülle herausziehen, dann die Infos öffnen
+    const k=b.closest(".karte,.ruecken");
+    if(k&&matchMedia("(hover:none) and (prefers-reduced-motion:no-preference)").matches){
+      if(document.querySelector(".raus"))return;
+      platz(k);k.classList.add("raus");
+      setTimeout(()=>{detail(s.auf);dlg.addEventListener("close",()=>k.classList.remove("raus"),{once:true})},560);
+    }else detail(s.auf);
+  }
+  else if(s.haken){
+    const imDialog=dlg.open;umschalten(s.haken);
+    if(imDialog){detail(s.haken);dlg.querySelector(".eigen button")?.focus()}
+    
+  }
+  else if(s.stern){
+    const e=ges[s.fuer],n=+s.stern;e.sterne=e.sterne===n?0:n;speichern();
+    if(dlg.open){zeichne();const y=dlg.scrollTop;detail(s.fuer);dlg.scrollTop=y;dlg.querySelector(`[data-stern="${n}"]`).focus()}
+    else{ // auf der Karte nur die Sterne ändern, damit beim Bewerten nichts umspringt
+      b.parentNode.querySelectorAll("button").forEach(k=>{const i=+k.dataset.stern;k.classList.toggle("an",i<=e.sterne);k.setAttribute("aria-pressed",i===e.sterne)});summen()}
+  }
+  else if(s.herz){
+    const e=ges[s.herz];e.herz=!e.herz;speichern();
+    if(dlg.open||nur==="herz")zeigeMeine();else summen();
+    b.setAttribute("aria-pressed",e.herz);
+  }
+  else if(s.nur){nur=s.nur;zeigeMeine()}
+  else if("dienst" in s){dienst=s.dienst;document.querySelectorAll("#dienste button").forEach(k=>k.setAttribute("aria-pressed",k.dataset.dienst===dienst));zeigeAlle();if(b.classList.contains("mehr")){scrollTo(0,0);$(`#dienste [data-dienst="${dienst}"]`).focus()}}
+  else if(s.blatt){const d=b.closest(".reihe").querySelector(".band");d.scrollBy({left:s.blatt*d.clientWidth*.8,behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"})}
+  else if(s.liste){liste=s.liste;try{localStorage.setItem(KEY+"-liste",liste)}catch(e){}zeigeAlle()}
+  else if("genre" in s){
+    $("#genre").value=s.genre;const links=$("#genres").scrollLeft;zeigeAlle();$("#genres").scrollLeft=links;
+    if(b.classList.contains("mehr"))scrollTo(0,0);
+    const k=$(`#genres [data-genre="${s.genre}"]`);k.focus({preventScroll:true});k.scrollIntoView({block:"nearest",inline:"nearest"})}
+  else if(s.abc){
+    const x=[...document.querySelectorAll("#raster .oeffnen")].find(k=>buchstabe(titel(k.dataset.auf))===s.abc);
+    x.parentNode.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});x.focus({preventScroll:true})}
+  else if(s.regal){regal=s.regal;try{localStorage.setItem(KEY+"-regal",regal)}catch(e){}zeigeMeine()}
+  else if(b.id==="beispiele"){
+    [["dark",5],["walle",5],["dune2",4],["killers",4],["shogun",5],["frieren",5],["encanto",4],["bebop",4],["severance",0],["glass",3]].forEach(([i,n])=>ges[i]={am:heute(),sterne:n,herz:n===5});speichern();zeichne()}
+  else if(s.ansehen)abspielen(s.ansehen,+s.bei);
+  else if(s.merk){const imDialog=dlg.open;merken(s.merk);if(imDialog){detail(s.merk);dlg.querySelector(".eigen [data-merk]")?.focus()}}
+  else if(s.kweg){
+    const i=kSicht.indexOf(s.kweg);kLoeschen([s.kweg]);
+    const rest=document.querySelectorAll("[data-kweg]");(rest[Math.min(i,rest.length-1)]||$("[data-kzurueck]")).focus({preventScroll:true});
+  }
+  else if(b.id==="kalle"){
+    if(!b.classList.contains("sicher")){b.classList.add("sicher");b.textContent=`Wirklich ${kSicht.length===1?"diesen Titel":kSicht.length+" Titel"} löschen?`;return}
+    kLoeschen(kSicht);$("[data-kzurueck]").focus();
+  }
+  else if(s.kzurueck)kHolen();
+  else if(s.verstanden){
+    const S=s.verstanden==="kwechsel"?M:D;
+    for(const x of alleTitel())if(werHat(S,x.id).length&&wechsel(x))STAND[x.id]=dienstNamen(x);
+    behalten();zeichne();$(`nav [data-ansicht="${ansicht}"]`).focus();
+  }
+  else if(s.person){
+    const id=dlg.dataset.id,S=s.art==="ges"?D:M,tun=s.art==="ges"?umschalten:merken;
+    if(s.person==="*")B.liste.forEach(p=>{if(!S[p.id][id])tun(id,p.id)});else tun(id,s.person);
+    detail(id);(dlg.querySelector(`[data-person="${s.person}"][data-art="${s.art}"]`)||dlg.querySelector(`[data-art="${s.art}"]`)).focus();
+  }
+  else if(s.wer){wer=s.wer;zeigeMeine();zeigeMerk();$(`${ansicht==="merk"?"#kwer":"#mwer"} [data-wer="${wer}"]`)?.focus()}
+  else if(b.id==="benutzer")benutzerDialog();
+  else if(s.icon)iconDialog(s.icon);
+  else if(s.ifarbe){ico.farbe=s.ifarbe;document.querySelectorAll("[data-ifarbe]").forEach(k=>k.setAttribute("aria-pressed",k===b));icoMalen()}
+  else if(s.ititel)icoOeffnen(s.ititel);
+  else if(s.iart){ico.art=s.iart;icoBilder();$(`[data-iart="${s.iart}"]`).focus()}
+  else if(s.ibild){const v=ico.liste[s.ibild];document.querySelectorAll("[data-ibild]").forEach(k=>k.classList.toggle("an",k===b));icoBild(IMG+v.q+v.v,v.hoch);$("#icondialog").scrollTo({top:0,behavior:"smooth"})}
+  else if(s.izurueck){const q=$("#isuche");q.dispatchEvent(new Event("input",{bubbles:true}))}
+  else if(s.ibuchstabe){Object.assign(ico,{img:null,alt:null,weg:true});icoMalen()}
+  else if(s.ifertig)icoSpeichern();
+  else if(s.wechsel){wechseln(s.wechsel);$("#bdialog").close()}
+  else if(s.weg){
+    if(!b.classList.contains("sicher")){b.classList.add("sicher");b.textContent="Wirklich? Alle Einträge gehen verloren";return}
+    const u=s.weg;B.liste=B.liste.filter(p=>p.id!==u);delete D[u];delete M[u];
+    localStorage.removeItem(KEY+(u==="a"?"":"-"+u));localStorage.removeItem(KEY+"-merk-"+u);
+    wechseln(B.aktiv===u?B.liste[0].id:B.aktiv);behalten();benutzerDialog();
+  }
+  else if(s.geraete){$("#einstellungen").close();geraeteDialog()}
+  else if(s.gtun)geraeteTun(s.gtun,b);
+  else if(s.binich){wechseln(s.binich);$("#geraete").close()}
+  else if(s.verbinden)schluesselDialog();
+  else if(b.id==="zahnrad")einstellungen();
+  else if(s.trailer==="start")trailerStart(titel(dlg.dataset.id));
+  else if(s.trailer==="stopp")trailerAus();
+  else if(s.trailer==="gross")b.closest(".trailer").requestFullscreen?.();
+  else if(s.trailer==="ton"){const an=b.textContent==="Ton an";tr(an?"unMute":"mute");if(an){trTonZeit=Date.now();tr("setVolume",70)}tonStellen(an)}
+  else if(s.trennen){schluessel="";merke("-tmdb","");location.reload()}
+  else if(b.id==="mehrladen"){if(!laedt){tiefe++;nachladen()}}
+  else if(s.jetzt)weiterleiten();
+  else if(s.zurueck)$("#player").close();
+  else if(s.bild)zeigeBild(+s.bild);
+  else if(s.weiter){zeigeBild(bildNr+ +s.weiter);$(`#schau [data-weiter="${s.weiter}"]`).focus()}
+  else if(s.teil){detail(s.teil);dlg.scrollTop=0;dlg.querySelector(".zu").focus()}
+  else if(b.classList.contains("zu"))b.closest("dialog").close();
+});
+document.addEventListener("change",ev=>{if(ev.target.id==="am"){ges[$("#dialog").dataset.id].am=ev.target.value;speichern();zeichne()}});
+document.addEventListener("input",ev=>{if(ev.target.id==="notiz"){ges[$("#dialog").dataset.id].notiz=ev.target.value;speichern()}});
+["#kart","#kdienst","#ksort"].forEach(k=>$(k).addEventListener("change",zeigeMerk));$("#kdienst").insertAdjacentHTML("beforeend",DIENSTE.map(d=>`<option>${d}</option>`).join("")+`<option value="*">Nur leihen oder kaufen</option>`);
+$("#mnote").addEventListener("change",zeigeMeine);$("#msort").addEventListener("change",zeigeMeine);
+$("#suche").addEventListener("input",()=>{if(ansicht!=="alle"){ansicht="alle";zeichne()}stoerung="";sucheStarten();zeigeAlle()});$("#art").addEventListener("change",zeigeAlle);$("#genre").addEventListener("change",zeigeAlle);
+function genreAuswahl(){
+  if(verbunden)GENRES=Object.keys(GNR);
+  const g=$("#genre").value;$("#genre").innerHTML=`<option value="">Alle Genres</option>`+GENRES.map(g=>`<option>${g}</option>`).join("");$("#genre").value=g;
+}
+genreAuswahl();
+$("#dienste").innerHTML=["",...DIENSTE].map(d=>`<button data-dienst="${d}" aria-pressed="${!d}">${d||"Alle Dienste"}</button>`).join("");
+
+/* ---------- Abgleich zwischen PC und Handys ----------
+   Der Stand wird in einzelne Einträge zerlegt ("ges/a/dark", "merk/a/m603", "b/a" …) und über das eigene Google-Skript getauscht.
+   Nur Geändertes wird übertragen; bei demselben Eintrag gewinnt die neuere Änderung. */
+const APP_VER=1,APP_ADRESSE="https://turbach87.github.io/Film-Bibliothek/";
+const LOKAL=/^(localhost|127\.0\.0\.1|)$/.test(location.hostname);
+const Abgleich=(()=>{
+  let st=null,uhr=0,laeuft=false,fehlschlaege=0,bereit=false;
+  const zustand={art:"aus",text:""},J=JSON.stringify;
+  const FELDER=["id","tm","t","a","j","g","r","c","h","f","wo","d","k","datum","p","b","m","st","fo","leihen","kaufen","geprueft","englisch","hulu"];
+  const sichern=()=>{try{localStorage.setItem(KEY+"-abgleich",J(st));return true}catch(e){zustand.art="fehler";zustand.text="Der Speicher auf diesem Gerät ist voll.";return false}};
+  // --- zerlegen
+  function flach(){
+    const o={},alt=st?.last||{};
+    for(const b of B.liste){
+      o["b/"+b.id]=J({name:b.name,farbe:b.farbe,bild:b.bild});
+      for(const id in D[b.id])o[`ges/${b.id}/${id}`]=J(D[b.id][id]);
+      for(const id in M[b.id])o[`merk/${b.id}/${id}`]=J(M[b.id][id]);
+    }
+    // Angaben zum Titel nur einmal mitschicken, frisch hält sie jedes Gerät selbst
+    for(const [id,x] of K)if(bekannt(id)){const k="titel/"+id;o[k]=alt[k]??J(Object.fromEntries(FELDER.filter(f=>x[f]!==undefined).map(f=>[f,f==="c"?x.c.slice(0,15):x[f]])))}
+    if(schluessel)o.tmdb=J(schluessel);else if(alt.tmdb)o.tmdb=alt.tmdb;
+    return o;
+  }
+  // --- zusammensetzen; Einträge kommen von außen, deshalb nur Erwartetes durchlassen
+  const sauber=(v,n=400)=>txt(klar(String(v??"")).slice(0,n)),zahl=v=>typeof v==="number"&&isFinite(v)?v:0,liste=v=>Array.isArray(v)?v:[];
+  const ID=/^([a-z]\w{1,19}|[mt]\d{1,9})$/,UID=/^(a|u\d{5,20})$/,BILD=/^\/[\w.-]{5,80}$/,HEX=/^#[0-9a-f]{3,8}$/i;
+  function titelAus(v,id){
+    if(!v||!/^[mt]\d{1,9}$/.test(id))return null;
+    const x={id,tm:id,t:sauber(v.t)||"Ohne Titel",a:v.a==="Serie"?"Serie":"Film",j:sauber(v.j,40),g:liste(v.g).filter(n=>GNR[n]),r:sauber(v.r),c:liste(v.c).slice(0,30).map(n=>sauber(n,120)),h:sauber(v.h,4000),
+      f:liste(v.f).length===2&&v.f.every(f=>HEX.test(f))?v.f:[FARBEN[0],"#fff"],s:"",datum:/^\d{4}-\d\d-\d\d$/.test(v.datum)?v.datum:""};
+    x.wo=liste(v.wo).filter(w=>w&&DIENSTE.includes(w.d)).map(w=>w.k?{d:w.d,k:sauber(w.k,80)}:{d:w.d});x.d=x.wo[0]?.d||"";x.k=x.wo[0]?.k;
+    for(const f of ["p","b"])if(BILD.test(v[f]))x[f]=v[f];
+    for(const f of ["m","st","fo"])if(f in v)x[f]=zahl(v[f]);
+    for(const f of ["leihen","kaufen"])if(Array.isArray(v[f]))x[f]=v[f].slice(0,30).map(n=>sauber(n,80));
+    for(const f of ["geprueft","englisch","hulu"])if(v[f])x[f]=true;
+    return x;
+  }
+  function anwenden(m){
+    const benutzer=[],d={},k={};
+    for(const [key,wert] of Object.entries(m)){
+      let v;try{v=JSON.parse(wert)}catch(e){continue}
+      const [art,u,id]=key.split("/");
+      if(art==="b"&&UID.test(u)&&v){const b={id:u,name:String(v.name||"").trim().slice(0,20)||"Ohne Namen"};if(HEX.test(v.farbe))b.farbe=v.farbe;if(/^data:image\/(webp|png|jpeg);base64,[\w+/=]+$/.test(v.bild))b.bild=v.bild;benutzer.push(b)}
+      else if(art==="ges"&&ID.test(id)&&v)(d[u]??={})[id]={am:/^\d{4}-\d\d-\d\d$/.test(v.am)?v.am:"",sterne:Math.min(5,Math.max(0,Math.round(zahl(v.sterne)))),...(v.herz?{herz:true}:{}),...(v.notiz?{notiz:String(v.notiz).slice(0,1000)}:{})};
+      else if(art==="merk"&&ID.test(id)&&v)(k[u]??={})[id]={am:zahl(v.am)};
+      else if(art==="titel"&&!K.has(u)){const x=titelAus(v,u);if(x)K.set(u,x)}
+    }
+    if(!benutzer.length)return;
+    benutzer.sort((a,b)=>a.id==="a"?-1:b.id==="a"?1:a.id.slice(1)-b.id.slice(1));
+    for(const u of Object.keys(D))if(!benutzer.some(b=>b.id===u)){delete D[u];delete M[u];localStorage.removeItem(KEY+(u==="a"?"":"-"+u));localStorage.removeItem(KEY+"-merk-"+u)}
+    B.liste=benutzer;for(const b of benutzer){D[b.id]=d[b.id]||{};M[b.id]=k[b.id]||{}}
+    if(!person(B.aktiv))B.aktiv=benutzer[0].id;
+    ges=D[B.aktiv];
+  }
+  function schluesselAus(wert){
+    let k="";try{k=JSON.parse(wert)}catch(e){}
+    if(typeof k!=="string"||!/^[\w.-]{20,600}$/.test(k)||k===schluessel)return;
+    schluessel=k;merke("-tmdb",k);if(bereit)starten();
+  }
+  // --- merken, was noch übertragen werden muss
+  function geaendert(){
+    if(!st||!bereit)return;
+    const jetzt=flach(),t=Date.now();let n=0;
+    for(const k in jetzt)if(jetzt[k]!==st.last[k]){st.dirty[k]=t;n++}
+    for(const k in st.last)if(!(k in jetzt)){st.dirty[k]=t;n++}
+    if(n){st.last=jetzt;sichern();bald(1200)}
+  }
+  const beschaeftigt=()=>$("#icondialog").open||$("#player").open||!!document.activeElement?.matches("dialog input:not([type=checkbox]),dialog textarea");
+  function zeigen(){
+    speichern();behalten();zeichne();
+    const d=$("#dialog");if(d.open&&titel(d.dataset.id)){const y=d.scrollTop;detail(d.dataset.id);d.scrollTop=y}
+    if($("#bdialog").open)benutzerDialog();
+  }
+  // --- Netz
+  const urlOk=u=>/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u);
+  async function senden(cfg,inhalt){
+    const ab=new AbortController(),ende=setTimeout(()=>ab.abort(),40000);
+    try{
+      const r=await fetch(cfg.url,{method:"POST",body:J({key:cfg.key,...inhalt}),signal:ab.signal});
+      if(r.status>=500)throw new TypeError("Google antwortet gerade nicht.");
+      let j;try{j=await r.json()}catch(e){throw Object.assign(new Error("Google antwortet nicht richtig. Steht der Zugriff der Web-App auf „Jeder“?"),{fest:true})}
+      if(j.error)throw Object.assign(new Error(j.error),{fest:true});
+      return j;
+    }finally{clearTimeout(ende)}
+  }
+  const bald=ms=>{if(!st)return;clearTimeout(uhr);uhr=setTimeout(lauf,ms)};
+  async function lauf(){
+    if(!st)return false;
+    if(laeuft){bald(800);return false}
+    laeuft=true;clearTimeout(uhr);
+    const mein=st,weg=Object.fromEntries(Object.entries(st.dirty).slice(0,3000)),ch=Object.keys(weg).map(k=>({k,v:st.last[k]??null,t:weg[k]}));
+    zustand.art="laeuft";melden();
+    try{
+      const j=await senden(st.cfg,{since:st.rev,ch});
+      if(st!==mein)return false;
+      for(const k in weg)if(st.dirty[k]===weg[k])delete st.dirty[k];
+      if(j.neu){for(const k in st.last)st.dirty[k]??=1;st.rev=0}   // Drive ist älter als dieses Gerät: alles noch einmal senden
+      else if(!beschaeftigt()){
+        const neu=j.ch.filter(c=>!(c.k in st.dirty)&&(st.last[c.k]??null)!==c.v);
+        if(neu.length){
+          const m={...st.last};for(const c of neu)c.v===null?delete m[c.k]:m[c.k]=c.v;
+          anwenden(m);st.last=m;st.last=flach();
+          const t=neu.find(c=>c.k==="tmdb"&&c.v);if(t){schluesselAus(t.v);st.last=flach()}
+          st.rev=j.rev;sichern();zeigen();
+        }
+        st.rev=j.rev;
+      }
+      st.am=Date.now();fehlschlaege=0;zustand.art="ok";zustand.text="";sichern();return true;
+    }catch(e){
+      fehlschlaege++;zustand.art=e.fest?"fehler":"offline";zustand.text=e.fest?e.message:"Keine Verbindung. Deine Änderungen sind gespeichert und werden später abgeglichen.";return false;
+    }finally{
+      laeuft=false;melden();
+      bald(Object.keys(st?.dirty||{}).length&&!fehlschlaege?1500:document.hidden?600000:Math.min(600000,45000*2**Math.min(fehlschlaege,4)));
+    }
+  }
+  function melden(){
+    $("#zahnrad").classList.toggle("fehler",zustand.art==="fehler");
+    for(const e of document.querySelectorAll("#gstand,#gstand2"))e.textContent=text();
+    $("#koppeln").hidden=LOKAL||!!st;
+  }
+  function text(){
+    if(!st)return "Nicht eingerichtet. Deine Listen gibt es nur auf diesem Gerät.";
+    if(zustand.art==="fehler"||zustand.art==="offline")return zustand.text;
+    if(zustand.art==="laeuft"&&!st.am)return "Gleicht gerade ab …";
+    if(!st.am)return "Verbunden";
+    const d=new Date(st.am);
+    return `Zuletzt abgeglichen ${d.toDateString()===new Date().toDateString()?"heute":"am "+d.toLocaleDateString("de-DE",{day:"numeric",month:"long"})} um ${d.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})} Uhr`;
+  }
+  // --- verbinden
+  const link=()=>(LOKAL?APP_ADRESSE:location.origin+location.pathname.replace(/index\.html$/,""))+"#c="+btoa(J({u:st.cfg.url,k:st.cfg.key})).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+  function ausLink(t){
+    const m=String(t).match(/#c=([\w-]+)/);if(!m)return null;
+    try{const o=JSON.parse(atob(m[1].replace(/-/g,"+").replace(/_/g,"/")));return urlOk(o.u)&&/^[\w-]{20,}$/.test(o.k)?{url:o.u,key:o.k}:null}catch(e){return null}
+  }
+  // art: "" = nachfragen, wenn beide Seiten Daten haben; "dazu" = zusammenführen; "ersetzen" = nur den gemeinsamen Stand nehmen
+  async function verbinde(cfg,art=""){
+    if(!urlOk(cfg.url))throw new Error("Die Adresse muss mit https://script.google.com/macros/s/ beginnen und auf /exec enden.");
+    const j=await senden(cfg,{since:0,ch:[]}),fern={};for(const c of j.ch)if(c.v!==null)fern[c.k]=c.v;
+    const dort=Object.keys(fern).some(k=>k.startsWith("b/")),hier=alleTitel().filter(x=>bekannt(x.id)).length;
+    if(dort&&hier&&!art)return {frage:hier};
+    st=null;const eigen=flach(),m=!dort?eigen:art==="dazu"?{...eigen,...fern}:{...(eigen.tmdb?{tmdb:eigen.tmdb}:{}),...fern};
+    st={cfg,last:{},dirty:{},rev:j.rev,am:0};
+    anwenden(m);if(m.tmdb&&!schluessel)schluesselAus(m.tmdb);
+    st.last=m;st.last=flach();for(const k in st.last)if(!(k in fern))st.dirty[k]=Date.now();
+    if(!sichern())throw new Error(zustand.text);
+    merke("-uebernommen",true);zeigen();
+    if(!await lauf()&&zustand.art==="fehler")throw new Error(zustand.text);
+    return {dort};
+  }
+  function trennen(){clearTimeout(uhr);st=null;localStorage.removeItem(KEY+"-abgleich");zustand.art="aus";melden()}
+  function start(){
+    st=lies("-abgleich",null);if(!st?.cfg||!st.last)st=null;
+    if(st){anwenden(st.last);bereit=true;geaendert()}
+    bereit=true;melden();bald(400);
+    document.addEventListener("visibilitychange",()=>{if(st)document.hidden?Object.keys(st.dirty).length&&lauf():lauf()});
+    addEventListener("online",()=>{fehlschlaege=0;bald(300)});
+    document.addEventListener("close",()=>bald(500),true);
+  }
+  return {start,geaendert,lauf,verbinde,trennen,link,ausLink,text,get cfg(){return st?.cfg},get offen(){return Object.keys(st?.dirty||{}).length}};
+})();
+let gWartet=null;
+function geraeteDialog(seite="",meldung=""){
+  const d=$("#geraete"),zu=`<button class="zu" aria-label="Schließen">×</button>`;
+  d.innerHTML=seite==="frage"?`<h2 id="gtitel">Auf diesem Gerät sind schon Titel</h2>
+     <p>Hier sind ${gWartet.frage===1?"1 Titel":gWartet.frage+" Titel"} gespeichert. Sollen sie in eure gemeinsame Bibliothek?</p>
+     <div class="reihe2"><button class="knopf" data-gtun="dazu">Ja, dazunehmen</button><button class="knopf zweit" data-gtun="ersetzen">Nein, von diesem Gerät entfernen</button></div>${zu}`
+   :seite==="wer"?`<h2 id="gtitel">Wer benutzt dieses Gerät?</h2><p>Sterne und Merkliste gehören dann zu diesem Namen. Oben rechts kannst du jederzeit wechseln.</p>
+     <div class="werist">${B.liste.map(b=>`<button data-binich="${b.id}">${punkt(b.id)}${txt(b.name)}</button>`).join("")}</div>
+     ${B.liste.length<6?`<button class="knopf zweit" data-gtun="neu">Neuen Benutzer anlegen</button>`:""}${zu}`
+   :Abgleich.cfg?`<h2 id="gtitel">Geräte abgleichen</h2><p id="gstand2">${Abgleich.text()}</p>
+     <button class="knopf zweit" data-gtun="jetzt">Jetzt abgleichen</button>
+     <h3>Weiteres Gerät verbinden</h3><p>Öffne diesen Link auf dem anderen Handy. Er ist wie ein Haustürschlüssel: Gib ihn nur weiter, wenn jemand eure Bibliothek sehen und ändern darf.</p>
+     <input id="glink" readonly aria-label="Link" value="${Abgleich.link()}">
+     <div class="reihe2"><button class="knopf" data-gtun="kopieren">Link kopieren</button>${navigator.share?`<button class="knopf zweit" data-gtun="teilen">Teilen</button>`:""}</div>
+     <h3>Verbindung trennen</h3><p>Die Titel bleiben auf diesem Gerät und in deinem Google Drive erhalten.</p><button class="knopf zweit" data-gtun="trennen">Trennen</button>
+     <p class="meldung" id="gmeldung" role="status" style="margin-top:14px">${txt(meldung)}</p>${zu}`
+   :`<h2 id="gtitel">Geräte abgleichen</h2><p>Damit PC und Handys dieselben Listen zeigen. Hast du einen Link bekommen, füge ihn hier ein. Beim ersten Gerät trägst du Adresse und Schlüssel aus der Anleitung ein.</p>
+     <form id="gform"><label for="gurl">Link oder Web-App-Adresse</label><input id="gurl" autocomplete="off" spellcheck="false" required value="${txt(gWartet?.url||"")}">
+     <label for="gkey">Schlüssel (beim Link leer lassen)</label><input id="gkey" type="password" autocomplete="off" spellcheck="false">
+     <p class="meldung" id="gmeldung" role="alert" style="margin-top:14px">${txt(meldung)}</p>
+     <div class="reihe2"><button class="knopf" id="gknopf">Verbinden</button></div></form>${zu}`;
+  if(!d.open)d.showModal();
+}
+async function geraeteVerbinden(cfg,art){
+  try{
+    const e=await Abgleich.verbinde(cfg,art);
+    if(e.frage){gWartet={...cfg,frage:e.frage};return geraeteDialog("frage")}
+    gWartet=null;geraeteDialog(e.dort?"wer":"");
+    navigator.storage?.persist?.().catch(()=>{});
+  }catch(e){gWartet={url:cfg.url};geraeteDialog("",e.name==="TypeError"||e.name==="AbortError"?"Keine Verbindung zu Google. Prüfe die Adresse und dein Internet.":e.message)}
+}
+async function geraeteTun(was,b){
+  if(was==="dazu"||was==="ersetzen"){b.disabled=true;const {url,key}=gWartet;return geraeteVerbinden({url,key},was)}
+  if(was==="neu"){$("#geraete").close();return benutzerDialog("#bneu")}
+  if(was==="jetzt"){b.disabled=true;await Abgleich.lauf();return geraeteDialog()}
+  if(was==="trennen"){if(!b.classList.contains("sicher")){b.classList.add("sicher");b.textContent="Wirklich trennen?";return}Abgleich.trennen();return geraeteDialog()}
+  const l=Abgleich.link();
+  if(was==="teilen")return navigator.share({title:"Film-Bibliothek",url:l}).catch(()=>{});
+  try{await navigator.clipboard.writeText(l);b.textContent="Kopiert"}catch(e){$("#glink").focus();$("#glink").select();$("#gmeldung").textContent="Kopiere den markierten Link bitte von Hand."}
+}
+document.addEventListener("submit",ev=>{
+  if(ev.target.id!=="gform")return;
+  ev.preventDefault();const t=$("#gurl").value.trim(),l=Abgleich.ausLink(t),key=$("#gkey").value.trim();
+  if(!l&&t.includes("#c="))return $("#gmeldung").textContent="Der Link ist nicht vollständig. Kopiere ihn bitte noch einmal ganz.";
+  if(!l&&!key)return $("#gmeldung").textContent="Trage auch den Schlüssel ein.";
+  $("#gknopf").disabled=true;$("#gknopf").textContent="Verbinde …";geraeteVerbinden(l||{url:t,key});
+});
+function linkPruefen(){
+  const l=Abgleich.ausLink(location.hash);if(!l)return;
+  history.replaceState(null,"",location.pathname+location.search);   // Schlüssel nicht in der Adresszeile stehen lassen
+  if(Abgleich.cfg?.url===l.url&&Abgleich.cfg?.key===l.key)return;
+  geraeteVerbinden(l);
+}
+addEventListener("hashchange",linkPruefen);
+Abgleich.start();
+behalten();zeigeAlle();zeichne();starten();linkPruefen();
+// Beim ersten Start in einem neuen Browser die mitgegebenen Titel übernehmen, danach nie wieder
+if(Object.keys(ges).length)merke("-uebernommen",true);
+if(!Object.keys(ges).length&&!viele()&&!lies("-uebernommen",false)&&LOKAL&&!Abgleich.cfg&&location.protocol!=="file:")
+  fetch("Meine Titel.json").then(r=>r.ok?r.json():null).then(d=>{
+    if(!d||Object.keys(ges).length)return;
+    for(const [id,x] of Object.entries(d.titel||{}))if(!K.has(id))K.set(id,x);
+    D[B.aktiv]=ges=d.ges;speichern();behalten();merke("-uebernommen",true);zeichne();
+  }).catch(()=>{});
+// Als App installierbar und ohne Internet startbar; nur in der Internetfassung
+if(APP_VER&&"serviceWorker" in navigator){
+  const alt=!!navigator.serviceWorker.controller,seit=Date.now();let neu=false;
+  navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>document.addEventListener("visibilitychange",()=>{if(!document.hidden)r.update().catch(()=>{})})).catch(()=>{});
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!alt)return;if(Date.now()-seit<8000&&!document.querySelector("dialog[open]"))location.reload();else neu=true});
+  document.addEventListener("visibilitychange",()=>{if(neu&&document.hidden)location.reload()});
+}
+</script>
+</body>
+</html>
