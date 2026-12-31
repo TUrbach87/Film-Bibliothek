@@ -277,8 +277,8 @@ a.angebote{display:flex;align-items:center;justify-content:center;margin:0;text-
 .kloeschen{display:inline-flex;align-items:center;gap:7px;min-height:40px;margin-top:4px;padding:0 12px 0 8px;margin-left:-8px;border:0;border-radius:8px;background:none;color:var(--leise);font-size:14px}
 .kloeschen[hidden]{display:none}.kloeschen svg{width:17px;height:17px;flex:none}
 .kloeschen:hover{background:#ff8b951f;color:#ff8b95}
-#kalle{margin:0 0 0 auto;padding:0 14px;min-height:44px;border:1px solid var(--linie)}
-#kalle.sicher{background:#a32c3a;border-color:#a32c3a;color:#fff;font-weight:600}
+:is(#kalle,#malle){margin:0 0 0 auto;padding:0 14px;min-height:44px;border:1px solid var(--linie)}
+:is(#kalle,#malle).sicher{background:#a32c3a;border-color:#a32c3a;color:#fff;font-weight:600}
 #kmeldung{position:fixed;z-index:30;left:50%;bottom:24px;translate:-50% 0;display:flex;align-items:center;gap:18px;width:max-content;max-width:calc(100vw - 32px);padding:8px 10px 8px 20px;border:1px solid var(--linie);border-radius:12px;background:#2b3037;box-shadow:0 12px 36px #000a}
 #kmeldung:empty{display:none}#kmeldung span{min-width:0;overflow-wrap:anywhere}
 #kmeldung button{flex:none;min-height:40px;padding:0 12px;border:0;border-radius:8px;background:none;color:#6fdca3;font-weight:600}#kmeldung button:hover{background:#ffffff14}
@@ -505,6 +505,7 @@ nav .npunkt{position:absolute;top:22px;left:calc(50% + 18px);margin:0}
         <div class="dienste" role="group" aria-label="Auswahl"><button data-nur="alle">Alle<small id="nalle"></small></button><button data-nur="herz">Meine Lieblinge<small id="nherz"></small></button></div>
         <select id="mnote" aria-label="Nach Bewertung filtern"><option value="">Alle Bewertungen</option><option value="5">Nur 5 Sterne</option><option value="4">Ab 4 Sternen</option><option value="3">Ab 3 Sternen</option><option value="0">Noch nicht bewertet</option></select>
         <select id="msort" aria-label="Sortieren"><option value="datum">Zuletzt gesehen</option><option value="note">Beste Bewertung</option><option value="az">A–Z</option></select>
+        <button id="malle" class="kloeschen" hidden></button>
       </div>
       <div id="mregal"></div>
     </section>
@@ -756,8 +757,8 @@ function summen(){
   $("#nalle").textContent=l.length;$("#nherz").textContent=l.filter(x=>eintrag(x.id).herz).length;
 }
 function zeigeMeine(){
-  const jemand=alleTitel().some(x=>werHat(D,x.id).length),alle=alleTitel().filter(x=>gehoert(D,x.id));
-  werWahl("#mwer",D,jemand);
+  const jemand=alleTitel().some(x=>werHat(D,x.id).length),alle=alleTitel().filter(x=>gehoert(D,x.id)),weg=$("#malle");
+  werWahl("#mwer",D,jemand);weg.hidden=true;weg.classList.remove("sicher");mSicht=[];
   document.querySelectorAll("#meine .bilanz,#meine .werkzeug").forEach(e=>e.hidden=!alle.length);
   if(jemand&&!alle.length){
     $("#mregal").innerHTML=`<div class="leer"><h2>${wer==="gemein"?"Noch nichts gemeinsam gesehen":`Nichts, was nur ${txt(person(wer).name)} gesehen hat`}</h2><p>${wer==="gemein"?"Öffne einen Titel und wähle unter „Gesehen von“ mehrere Namen.":"Titel, die ihr beide gesehen habt, stehen unter „Gemeinsam“."}</p></div>`;return;
@@ -776,14 +777,16 @@ function zeigeMeine(){
     const keine=nur==="herz"&&!alle.some(x=>eintrag(x.id).herz);
     $("#mregal").innerHTML=`<div class="leer"><h2>${keine?"Noch keine Lieblinge":"Kein Titel passt zu dieser Auswahl"}</h2><p>${keine?"Öffne einen Titel und tippe auf „Liebling“, oder nutze das Herz auf dem Cover.":"Wähle eine andere Bewertung oder zeige alle Titel an."}</p></div>`;return;
   }
-  const vorn=x=>{const e=eintrag(x.id),meins=wessen(x.id)===B.aktiv;return `<article class="karte"><button class="oeffnen" data-auf="${x.id}">${huelle(x)}<strong>${x.t}</strong><small>${e.am?"Gesehen am "+e.am.split("-").reverse().join("."):"Gesehen"}</small></button>${meins?`<button class="haken herz" data-herz="${x.id}" aria-pressed="${!!e.herz}" aria-label="${x.t} als Liebling markieren" title="Liebling">${herz}</button>${sterne(x.id,wert(x))}`:festSterne(wert(x))}${viele()?`<div class="punkte">${werHat(D,x.id).map(punkt).join("")}</div>`:""}</article>`};
+  mSicht=l.map(x=>x.id);weg.hidden=false;
+  weg.innerHTML=tonne+(l.length===alleTitel().filter(x=>werHat(D,x.id).length).length?"Ganze Bibliothek löschen":`Diese ${l.length===1?"Auswahl":l.length+" Titel"} löschen`);
+  const vorn=x=>{const e=eintrag(x.id),meins=wessen(x.id)===B.aktiv;return `<article class="karte"><button class="oeffnen" data-auf="${x.id}">${huelle(x)}<strong>${x.t}</strong><small>${e.am?"Gesehen am "+e.am.split("-").reverse().join("."):"Gesehen"}</small></button>${meins?`<button class="haken herz" data-herz="${x.id}" aria-pressed="${!!e.herz}" aria-label="${x.t} als Liebling markieren" title="Liebling">${herz}</button>${sterne(x.id,wert(x))}`:festSterne(wert(x))}${viele()?`<div class="punkte">${werHat(D,x.id).map(punkt).join("")}</div>`:""}<button class="kloeschen" data-mweg="${x.id}" aria-label="${x.t} aus der Bibliothek löschen">${tonne}Löschen</button></article>`};
   const rueck=x=>{
     const b=Math.round(Math.max(x.t.length>20?50:38,Math.min(88,22+Math.sqrt(minuten(x))*1.35)));
     return `<button class="ruecken" data-auf="${x.id}" style="--b:${b}px" aria-label="${x.t} öffnen${eintrag(x.id).herz?", Liebling":""}"><span class="huelle"><span class="r" style="--f:${x.f[0]};white-space:${x.t.length>20?"normal":"nowrap"}">${x.t}<i>${eintrag(x.id).herz?"<u>♥\uFE0E</u>":""}${"★".repeat(wert(x))}</i><span class="dvd">DVD</span></span>${cover(x)}</span></button>`};
   const reihe=(n,r)=>r.length?`<h2>${n}</h2><div class="${regal==="cover"?"raster":"brett"}">${r.map(regal==="cover"?vorn:rueck).join("")}</div>`:"";
   const vor=nur==="herz";
   $("#mregal").innerHTML=reihe(vor?"Lieblingsfilme":"Filme",l.filter(x=>x.a==="Film"))+reihe(vor?"Lieblingsserien":"Serien",l.filter(x=>x.a==="Serie"))
-    +`<p class="hinweis">${regal==="cover"?"Tippe unter einem Cover auf die Sterne, um den Titel zu bewerten. ":"Je länger ein Titel läuft, desto dicker ist sein Rücken. "}Bei Serien zählt die ganze Serie.</p>`;
+    +`<p class="hinweis">${regal==="cover"?"Tippe unter einem Cover auf die Sterne, um den Titel zu bewerten. ":"Je länger ein Titel läuft, desto dicker ist sein Rücken. Zum Löschen einzelner Titel oben auf „Cover“ umschalten. "}Bei Serien zählt die ganze Serie.</p>`;
 }
 const punkt=u=>`<span class="punkt" style="--p:${farbeVon(u)}" title="${txt(person(u).name)}" aria-label="${txt(person(u).name)}">${person(u).bild?`<img src="${person(u).bild}" alt="">`:txt([...person(u).name][0].toUpperCase())}</span>`;
 const festSterne=n=>`<span class="feststern" role="img" aria-label="${NOTEN[n]}">${"★".repeat(n)}<i>${"★".repeat(5-n)}</i></span>`;
@@ -794,11 +797,11 @@ function werWahl(wo,S,da){
   $(wo).innerHTML=[["alle","Alle"],...B.liste.map(b=>[b.id,"Nur "+txt(b.name)]),["gemein","Gemeinsam"]].map(([w,t])=>`<button data-wer="${w}" aria-pressed="${w===wer}">${t}<small>${n(w)}</small></button>`).join("");
 }
 const tonne=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>`;
-/* Von der Merkliste löschen: gelöscht wird, was gerade zu sehen ist, also bei "Alle" und "Gemeinsam" für jeden, der es gemerkt hat */
-let kSicht=[],kZurueck=null,kUhr=0;
-function kLoeschen(ids){
+/* Von der Merkliste (oder mit S=D aus der Bibliothek) löschen: gelöscht wird, was gerade zu sehen ist, also bei "Alle" und "Gemeinsam" für jeden, der es gemerkt hat */
+let kSicht=[],mSicht=[],kZurueck=null,kUhr=0;
+function kLoeschen(ids,S=M){
   kZurueck=[];
-  for(const id of ids)for(const u of werHat(M,id)){kZurueck.push([u,id,M[u][id]]);delete M[u][id]}
+  for(const id of ids)for(const u of werHat(S,id)){kZurueck.push([u,id,S[u][id],S===D]);if(S===D)entfernt[u+id]=S[u][id];delete S[u][id]}
   const wen=[...new Set(kZurueck.map(z=>z[0]))].map(u=>person(u).name);
   speichern();behalten();zeichne();
   kMeldung(`${ids.length===1?`„${titel(ids[0]).t}“`:ids.length+" Titel"} gelöscht${viele()?` (bei ${txt(wen.join(" und "))})`:""}`);
@@ -808,7 +811,9 @@ function kMeldung(t){
   if(t)kUhr=setTimeout(()=>{kZurueck=null;kMeldung("")},12000);
 }
 function kHolen(){
-  for(const [u,id,e] of kZurueck||[])if(M[u]&&!M[u][id]&&!D[u][id])M[u][id]=e;
+  for(const [u,id,e,gesehen] of kZurueck||[])if(M[u]&&!D[u][id]){
+    if(gesehen){D[u][id]=e;delete M[u][id]}else if(!M[u][id])M[u][id]=e;
+  }
   kZurueck=null;kMeldung("");speichern();behalten();zeichne();
 }
 function zeigeMerk(){
@@ -1511,6 +1516,16 @@ document.addEventListener("click",ev=>{
     if(!b.classList.contains("sicher")){b.classList.add("sicher");b.textContent=`Wirklich ${kSicht.length===1?"diesen Titel":kSicht.length+" Titel"} löschen?`;return}
     kLoeschen(kSicht);$("[data-kzurueck]").focus();
   }
+  else if(s.mweg){
+    const i=[...document.querySelectorAll("[data-mweg]")].indexOf(b);kLoeschen([s.mweg],D);
+    const rest=document.querySelectorAll("[data-mweg]");(rest[Math.min(i,rest.length-1)]||$("[data-kzurueck]")).focus({preventScroll:true});
+  }
+  else if(b.id==="malle"){
+    if(!b.classList.contains("sicher")){
+      const n=mSicht.length,wen=B.liste.filter(p=>mSicht.some(id=>D[p.id][id])).map(p=>txt(p.name));
+      b.classList.add("sicher");b.innerHTML=`Wirklich ${n===1?"diesen Titel":n+" Titel"} mit Sternen und Meinungen löschen${viele()?`, bei ${wen.join(" und ")}`:""}?`;return}
+    kLoeschen(mSicht,D);$("[data-kzurueck]").focus();
+  }
   else if(s.kzurueck)kHolen();
   else if(s.verstanden){
     const S=s.verstanden==="kwechsel"?M:D;
@@ -1572,7 +1587,7 @@ $("#dienste").innerHTML=["",...DIENSTE].map(d=>`<button data-dienst="${d}" aria-
 /* ---------- Abgleich zwischen PC und Handys ----------
    Der Stand wird in einzelne Einträge zerlegt ("ges/a/dark", "merk/a/m603", "b/a" …) und über das eigene Google-Skript getauscht.
    Nur Geändertes wird übertragen; bei demselben Eintrag gewinnt die neuere Änderung. */
-const APP_VER=1,APP_ADRESSE="https://turbach87.github.io/Film-Bibliothek/";
+const APP_VER=3,APP_ADRESSE="https://turbach87.github.io/Film-Bibliothek/";
 const LOKAL=/^(localhost|127\.0\.0\.1|)$/.test(location.hostname);
 const Abgleich=(()=>{
   let st=null,uhr=0,laeuft=false,fehlschlaege=0,bereit=false;
