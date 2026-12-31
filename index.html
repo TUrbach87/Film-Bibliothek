@@ -98,6 +98,13 @@ nav button[aria-current=page]{color:var(--text);font-weight:600;border-bottom-co
 .haken svg{display:block;width:34px;height:34px;padding:8px;border-radius:50%;background:#0f1012b8;box-shadow:inset 0 0 0 1px #ffffff59}
 .haken:hover svg{background:#0f1012}
 .haken[aria-pressed=true] svg{background:#fff;color:#0f1012}
+.haken[aria-pressed=mixed] svg{color:#7be3ad;box-shadow:inset 0 0 0 2.500px #7be3ad}
+.karte .offen,.dstaffeln .offen{color:#7be3ad}.ruecken i em{font-style:normal;color:#fff;margin-inline-end:7px;margin-bottom:5px;display:inline-block}
+.dstaffeln:not(:empty){padding:20px 36px;border-bottom:1px solid var(--linie)}.dstaffeln h3{margin:0 0 4px}.dstaffeln h3 small{margin-left:10px;font-weight:400;color:var(--leise)}.dstaffeln p{margin:0 0 14px;color:var(--leise)}
+.dstaffeln [role=group]{display:flex;flex-wrap:wrap;gap:8px}.dstaffeln [role=group] button{min-height:44px;min-width:48px;padding:0 14px;border:1px solid var(--linie);border-radius:8px;background:none;color:var(--text)}
+.dstaffeln [role=group] button:hover{background:var(--flaeche2)}.dstaffeln [aria-pressed=true]{background:#2a734d!important;border-color:#3f9d6c!important;font-weight:600}
+.dstaffeln .unten{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;margin-top:14px}.dstaffeln .unten:empty{display:none}.dstaffeln .unten p{margin:0}.dstaffeln .knopf{margin:0}.dstaffeln select{min-height:44px;padding:0 12px;border:1px solid var(--linie);border-radius:8px;background:var(--grund);color:var(--text)}
+@media(max-width:700px){.dstaffeln:not(:empty){padding:18px 20px}}
 
 .reihe{margin-bottom:44px}
 .reihe>div:first-child{position:relative;z-index:1;display:flex;align-items:center;gap:8px;margin-bottom:10px}
@@ -683,6 +690,25 @@ const heute=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4)
 const minuten=x=>(x.fo||1)*(x.m||0);
 const std=m=>`${Math.floor(m/60)} Std. ${m%60} Min.`;
 const staffeln=x=>x.st===1?"1 Staffel":x.st+" Staffeln";
+/* Staffeln: D[u][id].st = gesehene Staffeln. Fehlt st, gilt die ganze Serie als gesehen (Einträge aus früheren Fassungen).
+   x.sn = Nummern der schon gestarteten Staffeln laut TMDB, sonst einfach 1 bis x.st */
+const nummern=x=>x.a!=="Serie"?[]:x.sn?.length?x.sn:Array.from({length:x.st||0},(_,i)=>i+1);
+const gesehen=(u,x)=>{const e=D[u][x.id];return !e?[]:e.st?nummern(x).filter(n=>e.st.includes(n)):nummern(x)};
+const offen=(u,x)=>{const g=gesehen(u,x);return nummern(x).filter(n=>!g.includes(n))};
+const teilweise=(u,x)=>!!D[u][x.id]?.st&&nummern(x).length>1&&offen(u,x).length>0;
+const anteil=(u,x)=>teilweise(u,x)?gesehen(u,x).length/nummern(x).length:1;
+// [1,2,3,5] wird "1–3 und 5"
+function bereich(l){
+  const t=[];for(let i=0;i<l.length;){let j=i;while(l[j+1]===l[j]+1)j++;if(j-i>1)t.push(l[i]+"–"+l[j]);else for(let k=i;k<=j;k++)t.push(l[k]);i=j+1}
+  return t.length>1?t.slice(0,-1).join(", ")+" und "+t.at(-1):String(t[0]??"");
+}
+// Zeilen für die Karten; sind mehrere Benutzer verschieden weit, bekommt jeder seine eigene
+function staffelZeilen(x,wer,sonst){
+  if(!wer.some(u=>teilweise(u,x)))return `<small>${sonst}</small>`;
+  const stand=wer.map(u=>[u,bereich(gesehen(u,x)),bereich(offen(u,x))]),gleich=stand.every(v=>v[1]===stand[0][1]);
+  if(gleich)return (stand[0][1]?`<small>Gesehen: Staffel ${stand[0][1]}</small>`:"")+`<small class="offen">Noch offen: Staffel ${stand[0][2]}</small>`;
+  return stand.map(([u,g,o])=>`<small>${txt(person(u).name)}: ${!o?"alles gesehen":!g?"noch alles offen":`Staffel ${g} gesehen, <span class="offen">${o} offen</span>`}</small>`).join("");
+}
 const ortEins=w=>w.d==="Prime-Zusatzkanäle"?(w.k?w.k+" über Prime":"Zusatzkanal bei Prime"):w.k?`${w.d} (${w.k})`:w.d;
 // Für Titel, die bei keinem Dienst enthalten sind: gibt es sie einzeln?
 const einzeln=x=>!x.wo.length&&(x.leihen?.length||x.kaufen?.length)?`<small class="einzeln">${[x.leihen?.length?"Leihen":"",x.kaufen?.length?"Kaufen":""].filter(Boolean).join(" oder ")} möglich</small>`:"";
@@ -752,7 +778,7 @@ let nur="alle";
 function summen(){
   const l=alleTitel().filter(x=>gehoert(D,x.id)),fi=l.filter(x=>x.a==="Film").length,se=l.length-fi,no=l.map(x=>eintrag(x.id).sterne).filter(Boolean);
   const feld=(w,n)=>`<div><b>${w}</b><span>${n}</span></div>`;
-  $("#summen").innerHTML=feld(fi,fi===1?"Film":"Filme")+feld(se,se===1?"Serie":"Serien")+feld(Math.round(l.reduce((s,x)=>s+minuten(x),0)/60),"Stunden")
+  $("#summen").innerHTML=feld(fi,fi===1?"Film":"Filme")+feld(se,se===1?"Serie":"Serien")+feld(Math.round(l.reduce((s,x)=>s+minuten(x)*anteil(wessen(x.id),x),0)/60),"Stunden")
     +(no.length?feld((no.reduce((a,b)=>a+b)/no.length).toLocaleString("de",{minimumFractionDigits:1,maximumFractionDigits:1}),"Ø Sterne"):"");
   $("#nalle").textContent=l.length;$("#nherz").textContent=l.filter(x=>eintrag(x.id).herz).length;
 }
@@ -779,14 +805,14 @@ function zeigeMeine(){
   }
   mSicht=l.map(x=>x.id);weg.hidden=false;
   weg.innerHTML=tonne+(l.length===alleTitel().filter(x=>werHat(D,x.id).length).length?"Ganze Bibliothek löschen":`Diese ${l.length===1?"Auswahl":l.length+" Titel"} löschen`);
-  const vorn=x=>{const e=eintrag(x.id),meins=wessen(x.id)===B.aktiv;return `<article class="karte"><button class="oeffnen" data-auf="${x.id}">${huelle(x)}<strong>${x.t}</strong><small>${e.am?"Gesehen am "+e.am.split("-").reverse().join("."):"Gesehen"}</small></button>${meins?`<button class="haken herz" data-herz="${x.id}" aria-pressed="${!!e.herz}" aria-label="${x.t} als Liebling markieren" title="Liebling">${herz}</button>${sterne(x.id,wert(x))}`:festSterne(wert(x))}${viele()?`<div class="punkte">${werHat(D,x.id).map(punkt).join("")}</div>`:""}<button class="kloeschen" data-mweg="${x.id}" aria-label="${x.t} aus der Bibliothek löschen">${tonne}Löschen</button></article>`};
+  const vorn=x=>{const e=eintrag(x.id),meins=wessen(x.id)===B.aktiv;return `<article class="karte"><button class="oeffnen" data-auf="${x.id}">${huelle(x)}<strong>${x.t}</strong><small>${e.am?"Gesehen am "+e.am.split("-").reverse().join("."):"Gesehen"}</small>${nummern(x).length>1?staffelZeilen(x,werHat(D,x.id),`Alle ${nummern(x).length} Staffeln`):""}</button>${meins?`<button class="haken herz" data-herz="${x.id}" aria-pressed="${!!e.herz}" aria-label="${x.t} als Liebling markieren" title="Liebling">${herz}</button>${sterne(x.id,wert(x))}`:festSterne(wert(x))}${viele()?`<div class="punkte">${werHat(D,x.id).map(punkt).join("")}</div>`:""}<button class="kloeschen" data-mweg="${x.id}" aria-label="${x.t} aus der Bibliothek löschen">${tonne}Löschen</button></article>`};
   const rueck=x=>{
     const b=Math.round(Math.max(x.t.length>20?50:38,Math.min(88,22+Math.sqrt(minuten(x))*1.35)));
-    return `<button class="ruecken" data-auf="${x.id}" style="--b:${b}px" aria-label="${x.t} öffnen${eintrag(x.id).herz?", Liebling":""}"><span class="huelle"><span class="r" style="--f:${x.f[0]};white-space:${x.t.length>20?"normal":"nowrap"}">${x.t}<i>${eintrag(x.id).herz?"<u>♥\uFE0E</u>":""}${"★".repeat(wert(x))}</i><span class="dvd">DVD</span></span>${cover(x)}</span></button>`};
+    return `<button class="ruecken" data-auf="${x.id}" style="--b:${b}px" aria-label="${x.t} öffnen${eintrag(x.id).herz?", Liebling":""}${teilweise(wessen(x.id),x)?", offen: Staffel "+bereich(offen(wessen(x.id),x)):""}"><span class="huelle"><span class="r" style="--f:${x.f[0]};white-space:${x.t.length>20?"normal":"nowrap"}">${x.t}<i>${teilweise(wessen(x.id),x)?`<em>${gesehen(wessen(x.id),x).length}/${nummern(x).length}</em>`:""}${eintrag(x.id).herz?"<u>♥\uFE0E</u>":""}${"★".repeat(wert(x))}</i><span class="dvd">DVD</span></span>${cover(x)}</span></button>`};
   const reihe=(n,r)=>r.length?`<h2>${n}</h2><div class="${regal==="cover"?"raster":"brett"}">${r.map(regal==="cover"?vorn:rueck).join("")}</div>`:"";
-  const vor=nur==="herz";
-  $("#mregal").innerHTML=reihe(vor?"Lieblingsfilme":"Filme",l.filter(x=>x.a==="Film"))+reihe(vor?"Lieblingsserien":"Serien",l.filter(x=>x.a==="Serie"))
-    +`<p class="hinweis">${regal==="cover"?"Tippe unter einem Cover auf die Sterne, um den Titel zu bewerten. ":"Je länger ein Titel läuft, desto dicker ist sein Rücken. Zum Löschen einzelner Titel oben auf „Cover“ umschalten. "}Bei Serien zählt die ganze Serie.</p>`;
+  const vor=nur==="herz",angefangen=x=>werHat(D,x.id).some(u=>teilweise(u,x));
+  $("#mregal").innerHTML=reihe(vor?"Lieblingsfilme":"Filme",l.filter(x=>x.a==="Film"))+(vor?reihe("Lieblingsserien",l.filter(x=>x.a==="Serie")):reihe("Angefangene Serien",l.filter(angefangen))+reihe("Serien",l.filter(x=>x.a==="Serie"&&!angefangen(x))))
+    +`<p class="hinweis">${regal==="cover"?"Tippe unter einem Cover auf die Sterne, um den Titel zu bewerten. ":"Je länger ein Titel läuft, desto dicker ist sein Rücken. Zum Löschen einzelner Titel oben auf „Cover“ umschalten. "}Bei angefangenen Serien zählen nur die gesehenen Staffeln zu den Stunden.</p>`;
 }
 const punkt=u=>`<span class="punkt" style="--p:${farbeVon(u)}" title="${txt(person(u).name)}" aria-label="${txt(person(u).name)}">${person(u).bild?`<img src="${person(u).bild}" alt="">`:txt([...person(u).name][0].toUpperCase())}</span>`;
 const festSterne=n=>`<span class="feststern" role="img" aria-label="${NOTEN[n]}">${"★".repeat(n)}<i>${"★".repeat(5-n)}</i></span>`;
@@ -811,8 +837,8 @@ function kMeldung(t){
   if(t)kUhr=setTimeout(()=>{kZurueck=null;kMeldung("")},12000);
 }
 function kHolen(){
-  for(const [u,id,e,gesehen] of kZurueck||[])if(M[u]&&!D[u][id]){
-    if(gesehen){D[u][id]=e;delete M[u][id]}else if(!M[u][id])M[u][id]=e;
+  for(const [u,id,e,warGesehen] of kZurueck||[])if(M[u]){
+    if(warGesehen){if(!D[u][id]){D[u][id]=e;if(!teilweise(u,titel(id)))delete M[u][id]}}else if(!M[u][id]&&(!D[u][id]||teilweise(u,titel(id))))M[u][id]=e;
   }
   kZurueck=null;kMeldung("");speichern();behalten();zeichne();
 }
@@ -825,11 +851,12 @@ function zeigeMerk(){
   kSicht=l.map(x=>x.id);
   const k=$("#kalle");k.hidden=!l.length;k.classList.remove("sicher");
   k.innerHTML=tonne+(l.length===alleTitel().filter(x=>werHat(M,x.id).length).length?"Ganze Liste löschen":`Diese ${l.length===1?"Auswahl":l.length+" Titel"} löschen`);
-  $("#kliste").innerHTML=l.length?`<div class="raster">${l.map(x=>`<article class="karte"><button class="oeffnen" data-auf="${x.id}">${huelle(x)}<strong>${x.t}</strong><small>${x.a}, ${x.j}</small><small>${x.fo?staffeln(x):x.m?std(x.m):""}</small><small>${ort(x)}</small>${einzeln(x)}${wechsel(x)?`<small class="neudienst">${wechselText(wechsel(x))}</small>`:""}</button>${knoepfe(x)}${viele()?`<div class="punkte">${werHat(M,x.id).map(punkt).join("")}</div>`:""}<button class="kloeschen" data-kweg="${x.id}" aria-label="${x.t} von der Merkliste löschen">${tonne}Löschen</button></article>`).join("")}</div>`
+  $("#kliste").innerHTML=l.length?`<div class="raster">${l.map(x=>`<article class="karte"><button class="oeffnen" data-auf="${x.id}">${huelle(x)}<strong>${x.t}</strong><small>${x.a}, ${x.j}</small>${x.fo?staffelZeilen(x,werHat(M,x.id),staffeln(x)):`<small>${x.m?std(x.m):""}</small>`}<small>${ort(x)}</small>${einzeln(x)}${wechsel(x)?`<small class="neudienst">${wechselText(wechsel(x))}</small>`:""}</button>${knoepfe(x)}${viele()?`<div class="punkte">${werHat(M,x.id).map(punkt).join("")}</div>`:""}<button class="kloeschen" data-kweg="${x.id}" aria-label="${x.t} von der Merkliste löschen">${tonne}Löschen</button></article>`).join("")}</div>`
     :`<div class="leer"><h2>${da?"Kein Titel passt zu dieser Auswahl":"Deine Merkliste ist noch leer"}</h2><p>${da?"Wähle einen anderen Benutzer, einen anderen Dienst oder zeige alle an.":"Tippe bei einem Titel auf das Lesezeichen, dann findest du ihn hier wieder."}</p></div>`;
 }
 const marke=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.500h12v17l-6-4.500-6 4.500z"/></svg>`;
-const knoepfe=x=>`<button class="haken" data-haken="${x.id}" aria-pressed="${!!ges[x.id]}" aria-label="${x.t} als gesehen markieren" title="Gesehen">${haken}</button><button class="haken marke" data-merk="${x.id}" aria-pressed="${!!M[B.aktiv][x.id]}" aria-label="${x.t} auf die Merkliste setzen" title="Merkliste">${marke}</button>`;
+const hakenStand=id=>!ges[id]?"false":teilweise(B.aktiv,titel(id))?"mixed":"true";
+const knoepfe=x=>`<button class="haken" data-haken="${x.id}" aria-pressed="${hakenStand(x.id)}" aria-label="${x.t} als gesehen markieren" title="Gesehen">${haken}</button><button class="haken marke" data-merk="${x.id}" aria-pressed="${!!M[B.aktiv][x.id]}" aria-label="${x.t} auf die Merkliste setzen" title="Merkliste">${marke}</button>`;
 function merken(id,u=B.aktiv){
   M[u][id]?delete M[u][id]:M[u][id]={am:Date.now()};speichern();behalten();zeichne();
   const x=titel(id);if(M[u][id]&&verbunden&&!x.voll)laden(x).catch(()=>{});
@@ -961,7 +988,7 @@ function zeichne(){
   $("#alle").hidden=ansicht!=="alle";$("#meine").hidden=ansicht!=="meine";$("#merkliste").hidden=ansicht!=="merk";
   document.querySelectorAll("nav button").forEach(b=>b.dataset.ansicht===ansicht?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));
   // Nur die Haken auffrischen, damit die Reihen beim Markieren nicht zurückspringen
-  document.querySelectorAll(".haken[data-haken]").forEach(h=>h.setAttribute("aria-pressed",!!ges[h.dataset.haken]));
+  document.querySelectorAll(".haken[data-haken]").forEach(h=>h.setAttribute("aria-pressed",hakenStand(h.dataset.haken)));
   document.querySelectorAll(".marke[data-merk]").forEach(h=>h.setAttribute("aria-pressed",!!M[B.aktiv][h.dataset.merk]));
   document.querySelectorAll(".band").forEach(pfeile);
   zeigeMeine();zeigeMerk();zeigeWechsel();
@@ -1013,7 +1040,7 @@ function behalten(){
   merke("-titel",o);
   // Feste Titel: geprüfte Anbieter ebenfalls merken
   const fest=lies("-bilder",{});
-  for(const x of T)if(x.geprueft&&bekannt(x.id))fest[x.id]={p:x.p,b:x.b,wo:x.wo,d:x.d,k:x.k,leihen:x.leihen,kaufen:x.kaufen,geprueft:true,ts:fest[x.id]?.ts||Date.now()};
+  for(const x of T)if(x.geprueft&&bekannt(x.id))fest[x.id]={p:x.p,b:x.b,wo:x.wo,d:x.d,k:x.k,leihen:x.leihen,kaufen:x.kaufen,sn:x.sn,geprueft:true,ts:fest[x.id]?.ts||Date.now()};
   merke("-bilder",fest);
   // Vergleichsstand für neue Titel anlegen, für entfernte löschen
   for(const id in STAND)if(!bekannt(id))delete STAND[id];
@@ -1047,8 +1074,8 @@ function geprueftAm(){
 /* Beim Start: Bibliothek und Merkliste im Hintergrund auffrischen, höchstens einmal je Stunde und nur 3 Anfragen gleichzeitig, damit der Katalog Vorrang hat */
 async function auffrischen(){
   if(pruefText)return;
-  // Titel ohne Angaben zu Leihen und Kaufen stammen aus einer älteren Fassung und werden sofort nachgeholt
-  const bald=Date.now()-lies("-geprueft",0)<36e5,l=alleTitel().filter(x=>bekannt(x.id)&&!x.voll&&(!bald||x.geprueft&&!x.leihen)),alle=l.length;let fertig=0,fehler=null;
+  // Titel ohne Angaben zu Leihen und Kaufen oder zu den Staffeln stammen aus einer älteren Fassung und werden sofort nachgeholt
+  const bald=Date.now()-lies("-geprueft",0)<36e5,l=alleTitel().filter(x=>bekannt(x.id)&&!x.voll&&(!bald||x.geprueft&&(!x.leihen||x.tm[0]==="t"&&!x.sn))),alle=l.length;let fertig=0,fehler=null;
   if(!alle)return;
   const melde=()=>{pruefText=`Prüfe Dienste: ${fertig} von ${alle} Titeln`;document.querySelectorAll(".pruefstand").forEach(p=>p.textContent=pruefText)};
   melde();zeigeWechsel();
@@ -1058,7 +1085,7 @@ async function auffrischen(){
         const r=await tmdb(pfad(x),{append_to_response:"watch/providers"});
         if(r.poster_path)x.p=r.poster_path;if(r.backdrop_path)x.b=r.backdrop_path;
         if(!T.includes(x)){umfang(x,r);if(r.overview){x.h=txt(r.overview);x.englisch=false}}
-        else x.hulu=x.wo.some(w=>w.k==="Hulu");
+        else{x.hulu=x.wo.some(w=>w.k==="Hulu");if(x.tm[0]==="t")gestartet(x,r)}
         if(r["watch/providers"]?.results)setzeAnbieter(x,r["watch/providers"]);
       }catch(e){if(e.status!==404)fehler=e}   // 404: Titel gibt es bei TMDB nicht mehr, alte Angaben behalten
       fertig++;melde();
@@ -1169,11 +1196,14 @@ function sucheStarten(){
   },400);
 }
 const pfad=x=>(x.tm[0]==="m"?"movie/":"tv/")+x.tm.slice(1);
+// Nur Staffeln, von denen schon etwas gelaufen ist; Sonderfolgen (Staffel 0) zählen nicht
+function gestartet(x,r){const l=(r.seasons||[]).filter(s=>s.season_number>0&&s.air_date&&s.air_date<=heute()).map(s=>s.season_number).sort((a,b)=>a-b);if(r.seasons)x.sn=l}
 // Staffeln, Jahre und Laufzeit
 function umfang(x,r){
   if(x.tm[0]==="m")x.m=r.runtime||0;
   else{
     x.st=r.number_of_seasons||1;x.fo=r.number_of_episodes||1;x.m=r.episode_run_time?.[0]||r.last_episode_to_air?.runtime||0;
+    gestartet(x,r);
     const von=(r.first_air_date||"").slice(0,4),bis=(r.last_air_date||"").slice(0,4);
     if(von)x.j=/^(Ended|Canceled)$/.test(r.status)?(von===bis||!bis?von:von+"–"+bis):"seit "+von;
   }
@@ -1185,7 +1215,7 @@ async function laden(x){
   const r=await tmdb(pfad(x),{append_to_response:leute+",images,videos,watch/providers",include_image_language:"null,de,en",include_video_language:"de,en"});
   const eigen=T.includes(x);
   if(r.poster_path)x.p=r.poster_path;if(r.backdrop_path)x.b=r.backdrop_path;
-  if(!eigen)umfang(x,r);
+  if(!eigen)umfang(x,r);else if(!film)gestartet(x,r);
   if(!eigen){
     x.g=Object.keys(GNR).filter(n=>String(GNR[n][film?0:1]).split("|").some(i=>r.genres.some(g=>g.id===+i))&&(n!=="Anime"||r.original_language==="ja"));
     x.r=txt((film?r.credits.crew.filter(p=>p.job==="Director"):r.created_by).map(p=>p.name).join(", "));
@@ -1312,7 +1342,7 @@ async function verbinden(){
     if(alt[x.id]?.ts>jetzt-6048e5)return;
     const r=await tmdb(pfad(x),{append_to_response:"watch/providers"});
     x.p=r.poster_path;x.b=r.backdrop_path;x.hulu=x.k==="Hulu";setzeAnbieter(x,r["watch/providers"]);
-    alt[x.id]={p:x.p,b:x.b,wo:x.wo,d:x.d,k:x.k,leihen:x.leihen,kaufen:x.kaufen,geprueft:true,ts:jetzt};
+    alt[x.id]={p:x.p,b:x.b,wo:x.wo,d:x.d,k:x.k,leihen:x.leihen,kaufen:x.kaufen,sn:x.sn,geprueft:true,ts:jetzt};
   })).catch(()=>{});
   merke("-bilder",alt);zeigeAlle();zeigeMeine();
 }
@@ -1429,36 +1459,63 @@ const eigenes=id=>{const e=ges[id];return `<div class="eigen">${viele()?namen(id
      ${viele()?"":`<button class="knopf zweit" data-haken="${id}">Aus Bibliothek entfernen</button>`}`
      :viele()?"":`<button class="knopf" data-haken="${id}">Als gesehen speichern</button><button class="knopf zweit" data-merk="${id}" aria-pressed="${!!M[B.aktiv][id]}" style="margin-left:0">${M[B.aktiv][id]?"Von der Merkliste nehmen":"Auf die Merkliste"}</button>`}
      ${viele()?B.liste.filter(b=>b.id!==B.aktiv&&D[b.id][id]&&(D[b.id][id].sterne||D[b.id][id].notiz||D[b.id][id].herz)).map(b=>`<p class="andere">${punkt(b.id)}<span><strong>${txt(b.name)}</strong>${D[b.id][id].herz?" ♥\uFE0E":""} ${festSterne(D[b.id][id].sterne||0)}${D[b.id][id].notiz?`<br>${txt(D[b.id][id].notiz)}`:""}</span></p>`).join(""):""}</div>`};
+function staffelwahl(id){
+  const x=titel(id),u=B.aktiv,alle=nummern(x);if(alle.length<2)return "";
+  const g=gesehen(u,x),o=offen(u,x),teil=teilweise(u,x),kurz=alle.length>8,andere=B.liste.filter(b=>b.id!==u&&D[b.id][id]);
+  return `<h3>Staffeln<small>${g.length} von ${alle.length} gesehen</small></h3><p>Tippe an, was ${viele()?`${txt(person(u).name)} schon gesehen hat`:"du schon gesehen hast"}. Der Rest kommt als offen auf die Merkliste.</p>
+   <div role="group" aria-label="Gesehene Staffeln">${alle.map(n=>`<button data-staffel="${n}" aria-pressed="${g.includes(n)}" aria-label="Staffel ${n} gesehen">${g.includes(n)?"✓ ":""}${kurz?n:"Staffel "+n}</button>`).join("")}${o.length?`<button data-staffel="*">Alle</button>`:""}</div>
+   <div class="unten">${kurz&&o.length?`<select id="bisstaffel" aria-label="Alles gesehen bis Staffel"><option value="">Alles gesehen bis …</option>${alle.map(n=>`<option value="${n}">bis Staffel ${n}</option>`).join("")}</select>`:""}${teil?`<p class="offen">Noch offen: Staffel ${bereich(o)}</p>${viele()?"":`<button class="knopf zweit" data-merk="${id}">${M[u][id]?"Von der Merkliste nehmen":"Auf die Merkliste"}</button>`}`:""}${andere.length?`<p>${andere.map(b=>`${txt(b.name)}: ${teilweise(b.id,x)?`Staffel ${bereich(gesehen(b.id,x))||"noch keine"} gesehen`:"alles gesehen"}`).join(", ")}</p>`:""}</div>`;
+}
 // Für jeden Benutzer ein Schalter, dazu einer für alle zusammen
 const namen=(id,art,text)=>{const S=art==="ges"?D:M,w=werHat(S,id);return `<div class="namen" role="group" aria-label="${text}"><span>${text}</span>${B.liste.map(b=>`<button data-person="${b.id}" data-art="${art}" aria-pressed="${w.includes(b.id)}" style="--p:${farbeVon(b.id)}">${w.includes(b.id)?"✓ ":""}${txt(b.name)}</button>`).join("")}${w.length<B.liste.length?`<button data-person="*" data-art="${art}">${B.liste.length===2?"Beide":"Alle"}</button>`:""}</div>`};
 function detail(id){
   const x=titel(id),e=ges[id];
   if($("#dialog").open&&$("#dialog").dataset.id===id){
-    $("#dialog .eigen").outerHTML=eigenes(id);if(e)$("#notiz").value=e.notiz||"";return;
+    $("#dialog .eigen").outerHTML=eigenes(id);$("#dstaffeln").innerHTML=staffelwahl(id);if(e)$("#notiz").value=e.notiz||"";return;
   }
   trailerAus();const seit=Date.now();
   $("#dialog").dataset.id=id;
   $("#dialog").innerHTML=`<div id="dkopf">${kopf(x)}</div>
    ${eigenes(id)}
+   <div id="dstaffeln" class="dstaffeln">${staffelwahl(id)}</div>
    <div id="dmehr">${mehr(x)}</div>
    <button class="zu" aria-label="Schließen">×</button>`;
   if(e)$("#notiz").value=e.notiz||"";
   if(verbunden&&!x.voll)laden(x).catch(e=>{x.fehler=meldung(e)}).then(()=>{
     // Nur Kopf und Zusatzangaben erneuern, damit eine angefangene Meinung stehen bleibt
     if($("#dialog").dataset.id!==id||!$("#dialog").open)return;
-    $("#dkopf").innerHTML=kopf(x);trailerPlanen(x,seit);$("#dmehr").innerHTML=mehr(x)+(x.fehler&&!x.voll?`<p class="stoerung" style="margin:0 36px 28px">${x.fehler}</p>`:"");
+    $("#dkopf").innerHTML=kopf(x);$("#dstaffeln").innerHTML=staffelwahl(id);trailerPlanen(x,seit);$("#dmehr").innerHTML=mehr(x)+(x.fehler&&!x.voll?`<p class="stoerung" style="margin:0 36px 28px">${x.fehler}</p>`:"");
   });
   else trailerPlanen(x,seit);
   if(!$("#dialog").open)$("#dialog").showModal(),$("#dialog .zu").focus();
 }
 const entfernt={};
-function umschalten(id,u=B.aktiv){
+// Ganze Serie gesehen: Staffeln festhalten, damit eine spätere neue Staffel als offen erscheint
+const alleStaffeln=(e,x)=>!e.st&&x.a==="Serie"&&x.sn?.length?(e.st=[...x.sn],true):false;
+const vonSelbst=new Set();   // durch Staffeln auf die Merkliste gekommen: verschwindet wieder, wenn die Auswahl zurückgenommen wird
+function staffelSetzen(id,neu,u=B.aktiv){
+  const x=titel(id),alt=D[u][id],alle=nummern(x),vorher=gesehen(u,x),war=teilweise(u,x);
+  neu=alle.filter(n=>neu.includes(n));
+  if(!neu.length){
+    if(alt){const {st,...rest}=alt;entfernt[u+id]=rest;delete D[u][id]}
+    if(vonSelbst.delete(u+id))delete M[u][id];
+  }else{
+    D[u][id]={...(alt||entfernt[u+id]||{am:heute(),sterne:0}),st:neu};
+    if(neu.some(n=>!vorher.includes(n)))D[u][id].am=heute();
+    if(neu.length===alle.length){delete M[u][id];vonSelbst.delete(u+id)}
+    else if(!war&&!M[u][id]){M[u][id]={am:Date.now()};vonSelbst.add(u+id)}
+  }
+  speichern();behalten();zeichne();
+}
+// ganz = Haken auf einer Karte: macht eine angefangene Serie fertig, statt sie zu entfernen
+function umschalten(id,u=B.aktiv,ganz=false){
+  if(ganz&&teilweise(u,titel(id)))return staffelSetzen(id,nummern(titel(id)),u);
   const S=D[u];
   // Entferntes bleibt bis zum Schließen der Seite im Gedächtnis: erneut antippen holt Sterne und Meinung zurück
   if(S[id]){entfernt[u+id]=S[id];delete S[id]}
-  else{S[id]=entfernt[u+id]||{am:heute(),sterne:0};delete M[u][id]}   // gesehen heißt: nicht mehr vorgemerkt
+  else{S[id]=entfernt[u+id]||{am:heute(),sterne:0};alleStaffeln(S[id],titel(id));if(!teilweise(u,titel(id)))delete M[u][id]}   // gesehen heißt: nicht mehr vorgemerkt
   speichern();behalten();zeichne();
-  const x=titel(id);if(S[id]&&verbunden&&!x.voll)laden(x).catch(()=>{});   // Laufzeit und Angaben für das Regal nachholen
+  const x=titel(id),e=S[id];if(e&&verbunden&&!x.voll)laden(x).then(()=>{if(D[u]?.[id]===e&&alleStaffeln(e,x))speichern()}).catch(()=>{});   // Laufzeit und Angaben für das Regal nachholen
 }
 
 document.addEventListener("click",ev=>{
@@ -1477,7 +1534,7 @@ document.addEventListener("click",ev=>{
     }else detail(s.auf);
   }
   else if(s.haken){
-    const imDialog=dlg.open;umschalten(s.haken);
+    const imDialog=dlg.open;umschalten(s.haken,B.aktiv,!imDialog);
     if(imDialog){detail(s.haken);dlg.querySelector(".eigen button")?.focus()}
     
   }
@@ -1508,6 +1565,11 @@ document.addEventListener("click",ev=>{
     [["dark",5],["walle",5],["dune2",4],["killers",4],["shogun",5],["frieren",5],["encanto",4],["bebop",4],["severance",0],["glass",3]].forEach(([i,n])=>ges[i]={am:heute(),sterne:n,herz:n===5});speichern();zeichne()}
   else if(s.ansehen)abspielen(s.ansehen,+s.bei);
   else if(s.merk){const imDialog=dlg.open;merken(s.merk);if(imDialog){detail(s.merk);dlg.querySelector(".eigen [data-merk]")?.focus()}}
+  else if(s.staffel){
+    const id=dlg.dataset.id,x=titel(id),g=gesehen(B.aktiv,x),n=+s.staffel,y=dlg.scrollTop;
+    staffelSetzen(id,s.staffel==="*"?nummern(x):g.includes(n)?g.filter(k=>k!==n):[...g,n]);
+    detail(id);dlg.scrollTop=y;(dlg.querySelector(`[data-staffel="${s.staffel}"]`)||dlg.querySelector("[data-staffel]")).focus({preventScroll:true});
+  }
   else if(s.kweg){
     const i=kSicht.indexOf(s.kweg);kLoeschen([s.kweg]);
     const rest=document.querySelectorAll("[data-kweg]");(rest[Math.min(i,rest.length-1)]||$("[data-kzurueck]")).focus({preventScroll:true});
@@ -1572,6 +1634,10 @@ document.addEventListener("click",ev=>{
   else if(s.teil){detail(s.teil);dlg.scrollTop=0;dlg.querySelector(".zu").focus()}
   else if(b.classList.contains("zu"))b.closest("dialog").close();
 });
+document.addEventListener("change",ev=>{
+  if(ev.target.id!=="bisstaffel"||!ev.target.value)return;
+  const id=$("#dialog").dataset.id,y=$("#dialog").scrollTop;staffelSetzen(id,nummern(titel(id)).filter(n=>n<=+ev.target.value));detail(id);$("#dialog").scrollTop=y;
+});
 document.addEventListener("change",ev=>{if(ev.target.id==="am"){ges[$("#dialog").dataset.id].am=ev.target.value;speichern();zeichne()}});
 document.addEventListener("input",ev=>{if(ev.target.id==="notiz"){ges[$("#dialog").dataset.id].notiz=ev.target.value;speichern()}});
 ["#kart","#kdienst","#ksort"].forEach(k=>$(k).addEventListener("change",zeigeMerk));$("#kdienst").insertAdjacentHTML("beforeend",DIENSTE.map(d=>`<option>${d}</option>`).join("")+`<option value="*">Nur leihen oder kaufen</option>`);
@@ -1587,19 +1653,20 @@ $("#dienste").innerHTML=["",...DIENSTE].map(d=>`<button data-dienst="${d}" aria-
 /* ---------- Abgleich zwischen PC und Handys ----------
    Der Stand wird in einzelne Einträge zerlegt ("ges/a/dark", "merk/a/m603", "b/a" …) und über das eigene Google-Skript getauscht.
    Nur Geändertes wird übertragen; bei demselben Eintrag gewinnt die neuere Änderung. */
-const APP_VER=3,APP_ADRESSE="https://turbach87.github.io/Film-Bibliothek/";
+const APP_VER=4,APP_ADRESSE="https://turbach87.github.io/Film-Bibliothek/";
 const LOKAL=/^(localhost|127\.0\.0\.1|)$/.test(location.hostname);
 const Abgleich=(()=>{
   let st=null,uhr=0,laeuft=false,fehlschlaege=0,bereit=false;
   const zustand={art:"aus",text:""},J=JSON.stringify;
-  const FELDER=["id","tm","t","a","j","g","r","c","h","f","wo","d","k","datum","p","b","m","st","fo","leihen","kaufen","geprueft","englisch","hulu"];
+  const FELDER=["id","tm","t","a","j","g","r","c","h","f","wo","d","k","datum","p","b","m","st","sn","fo","leihen","kaufen","geprueft","englisch","hulu"];
   const sichern=()=>{try{localStorage.setItem(KEY+"-abgleich",J(st));return true}catch(e){zustand.art="fehler";zustand.text="Der Speicher auf diesem Gerät ist voll.";return false}};
   // --- zerlegen
   function flach(){
     const o={},alt=st?.last||{};
     for(const b of B.liste){
       o["b/"+b.id]=J({name:b.name,farbe:b.farbe,bild:b.bild});
-      for(const id in D[b.id])o[`ges/${b.id}/${id}`]=J(D[b.id][id]);
+      // Staffeln als eigener Eintrag: ein Gerät mit älterer Fassung kennt sie nicht und könnte sie sonst überschreiben
+      for(const id in D[b.id]){const {st:sl,...e}=D[b.id][id];o[`ges/${b.id}/${id}`]=J(e);if(sl)o[`staf/${b.id}/${id}`]=J(sl)}
       for(const id in M[b.id])o[`merk/${b.id}/${id}`]=J(M[b.id][id]);
     }
     // Angaben zum Titel nur einmal mitschicken, frisch hält sie jedes Gerät selbst
@@ -1610,6 +1677,7 @@ const Abgleich=(()=>{
   // --- zusammensetzen; Einträge kommen von außen, deshalb nur Erwartetes durchlassen
   const sauber=(v,n=400)=>txt(klar(String(v??"")).slice(0,n)),zahl=v=>typeof v==="number"&&isFinite(v)?v:0,liste=v=>Array.isArray(v)?v:[];
   const ID=/^([a-z]\w{1,19}|[mt]\d{1,9})$/,UID=/^(a|u\d{5,20})$/,BILD=/^\/[\w.-]{5,80}$/,HEX=/^#[0-9a-f]{3,8}$/i;
+  const nurNummern=l=>[...new Set(l.filter(n=>Number.isInteger(n)&&n>0&&n<10000))].sort((a,b)=>a-b).slice(0,300);
   function titelAus(v,id){
     if(!v||!/^[mt]\d{1,9}$/.test(id))return null;
     const x={id,tm:id,t:sauber(v.t)||"Ohne Titel",a:v.a==="Serie"?"Serie":"Film",j:sauber(v.j,40),g:liste(v.g).filter(n=>GNR[n]),r:sauber(v.r),c:liste(v.c).slice(0,30).map(n=>sauber(n,120)),h:sauber(v.h,4000),
@@ -1617,20 +1685,23 @@ const Abgleich=(()=>{
     x.wo=liste(v.wo).filter(w=>w&&DIENSTE.includes(w.d)).map(w=>w.k?{d:w.d,k:sauber(w.k,80)}:{d:w.d});x.d=x.wo[0]?.d||"";x.k=x.wo[0]?.k;
     for(const f of ["p","b"])if(BILD.test(v[f]))x[f]=v[f];
     for(const f of ["m","st","fo"])if(f in v)x[f]=zahl(v[f]);
+    if(Array.isArray(v.sn))x.sn=nurNummern(v.sn);
     for(const f of ["leihen","kaufen"])if(Array.isArray(v[f]))x[f]=v[f].slice(0,30).map(n=>sauber(n,80));
     for(const f of ["geprueft","englisch","hulu"])if(v[f])x[f]=true;
     return x;
   }
   function anwenden(m){
-    const benutzer=[],d={},k={};
+    const benutzer=[],d={},k={},sl=[];
     for(const [key,wert] of Object.entries(m)){
       let v;try{v=JSON.parse(wert)}catch(e){continue}
       const [art,u,id]=key.split("/");
       if(art==="b"&&UID.test(u)&&v){const b={id:u,name:String(v.name||"").trim().slice(0,20)||"Ohne Namen"};if(HEX.test(v.farbe))b.farbe=v.farbe;if(/^data:image\/(webp|png|jpeg);base64,[\w+/=]+$/.test(v.bild))b.bild=v.bild;benutzer.push(b)}
       else if(art==="ges"&&ID.test(id)&&v)(d[u]??={})[id]={am:/^\d{4}-\d\d-\d\d$/.test(v.am)?v.am:"",sterne:Math.min(5,Math.max(0,Math.round(zahl(v.sterne)))),...(v.herz?{herz:true}:{}),...(v.notiz?{notiz:String(v.notiz).slice(0,1000)}:{})};
       else if(art==="merk"&&ID.test(id)&&v)(k[u]??={})[id]={am:zahl(v.am)};
+      else if(art==="staf"&&ID.test(id)&&Array.isArray(v))sl.push([u,id,nurNummern(v)]);
       else if(art==="titel"&&!K.has(u)){const x=titelAus(v,u);if(x)K.set(u,x)}
     }
+    for(const [u,id,l] of sl)if(d[u]?.[id]&&l.length)d[u][id].st=l;
     if(!benutzer.length)return;
     benutzer.sort((a,b)=>a.id==="a"?-1:b.id==="a"?1:a.id.slice(1)-b.id.slice(1));
     for(const u of Object.keys(D))if(!benutzer.some(b=>b.id===u)){delete D[u];delete M[u];localStorage.removeItem(KEY+(u==="a"?"":"-"+u));localStorage.removeItem(KEY+"-merk-"+u)}
@@ -1674,7 +1745,7 @@ const Abgleich=(()=>{
     if(!st)return false;
     if(laeuft){bald(800);return false}
     laeuft=true;clearTimeout(uhr);
-    const mein=st,weg=Object.fromEntries(Object.entries(st.dirty).slice(0,3000)),ch=Object.keys(weg).map(k=>({k,v:st.last[k]??null,t:weg[k]}));
+    let holen=false;const mein=st,weg=Object.fromEntries(Object.entries(st.dirty).slice(0,3000)),ch=Object.keys(weg).map(k=>({k,v:st.last[k]??null,t:weg[k]}));
     zustand.art="laeuft";melden();
     try{
       const j=await senden(st.cfg,{since:st.rev,ch});
@@ -1690,13 +1761,15 @@ const Abgleich=(()=>{
           st.rev=j.rev;sichern();zeigen();
         }
         st.rev=j.rev;
+        // Erster Abgleich nach dem Wechsel von einer Fassung ohne Staffeln: einmal alles holen, was sie übergangen hat
+        if(st.v!==2){st.v=2;st.rev=0;holen=true}
       }
       st.am=Date.now();fehlschlaege=0;zustand.art="ok";zustand.text="";sichern();return true;
     }catch(e){
       fehlschlaege++;zustand.art=e.fest?"fehler":"offline";zustand.text=e.fest?e.message:"Keine Verbindung. Deine Änderungen sind gespeichert und werden später abgeglichen.";return false;
     }finally{
       laeuft=false;melden();
-      bald(Object.keys(st?.dirty||{}).length&&!fehlschlaege?1500:document.hidden?600000:Math.min(600000,45000*2**Math.min(fehlschlaege,4)));
+      bald((holen||Object.keys(st?.dirty||{}).length)&&!fehlschlaege?1500:document.hidden?600000:Math.min(600000,45000*2**Math.min(fehlschlaege,4)));
     }
   }
   function melden(){
@@ -1725,7 +1798,7 @@ const Abgleich=(()=>{
     const dort=Object.keys(fern).some(k=>k.startsWith("b/")),hier=alleTitel().filter(x=>bekannt(x.id)).length;
     if(dort&&hier&&!art)return {frage:hier};
     st=null;const eigen=flach(),m=!dort?eigen:art==="dazu"?{...eigen,...fern}:{...(eigen.tmdb?{tmdb:eigen.tmdb}:{}),...fern};
-    st={cfg,last:{},dirty:{},rev:j.rev,am:0};
+    st={cfg,last:{},dirty:{},rev:j.rev,am:0,v:2};
     anwenden(m);if(m.tmdb&&!schluessel)schluesselAus(m.tmdb);
     st.last=m;st.last=flach();for(const k in st.last)if(!(k in fern))st.dirty[k]=Date.now();
     if(!sichern())throw new Error(zustand.text);

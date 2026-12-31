@@ -1,5 +1,5 @@
 // Macht die App installierbar und ohne Internet startbar. VERSION erhöht bauen.py von selbst.
-const VERSION = 3, CACHE = 'filme-v' + VERSION;
+const VERSION = 4, CACHE = 'filme-v' + VERSION;
 const FILES = ['./index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];
 self.addEventListener('install', e => e.waitUntil((async () => {
   const all = await Promise.all(FILES.map(async f => { const r = await fetch(f + '?v=' + VERSION, { cache: 'reload' }); if (!r.ok || r.redirected) throw new Error(f); return [f, new Response(await r.blob(), { headers: r.headers })]; }));
